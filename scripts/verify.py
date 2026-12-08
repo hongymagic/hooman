@@ -16,6 +16,7 @@ def main() -> int:
     ]
     commands = [
         [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
+        [sys.executable, "scripts/evaluate_fidelity.py"],
         [
             sys.executable,
             "human-writing/scripts/check.py",

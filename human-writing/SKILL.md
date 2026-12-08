@@ -1,6 +1,6 @@
 ---
 name: human-writing
-description: Write, edit or review English prose in a plain style, with facts first, an established document form and no promotional tone or machine-writing habits. Use for a README, documentation, an email, a status update, a report, a pull request description, a post, product copy or interface copy, and when asked to humanise, de-slop or tighten text or to remove AI tells. Bundles a checker, a fidelity comparison and passages of pre-2020 human writing to model the style on.
+description: Write, tighten or review English prose, commit messages, texts, emails, READMEs, reports, pull requests, product and interface copy. Use for plain language, humanising a draft or removing slop. Preserve the author's facts and voice.
 license: MIT
 metadata:
   author: hongymagic
@@ -41,9 +41,10 @@ detector or a disclosure rule.
    the source has one. In READMEs and reference documents written before 2020,
    about seven sentences in ten carry one. Where the source has none, state
    the general point once or leave it out.
-7. **Deletion.** Remove each word and sentence whose loss costs no fact, state
-   each fact once and end the document at its last fact. A cut is not replaced
-   with new wording.
+7. **Brevity.** Give the change, answer or request first. Cut the lead-in.
+   Replace wordy expressions with ordinary words. Then try deleting a clause:
+   if the reader still knows what happened and what to do, leave it out.
+   Keep the actor, reason, exceptions and degree of certainty.
 
 Add nothing the source lacks: no figure, name, example, quotation, benefit or
 cause; no experience, opinion or reaction the author did not express; no
@@ -104,12 +105,15 @@ the user and left open. Neutral prose stays neutral.
    ```
 
    The first form reports numbers, dates, links, code, quotations and names
-   that were dropped or added, shifts in negation and modality, and original
+   that were dropped or added, shifts in bounds, negation and modality, and original
    sentences with no counterpart. The second reports what a draft added to the
    list of facts. Resolve every `error` line by restoring the original or by
-   citing the user's reason. Read every `review` line. Then read both versions
-   for owners, deadlines, conditions, uncertainty and cause: a possibility
-   stays a possibility and a proposal does not become an approval.
+   citing the user's reason. Read every `review` line. For each claim you
+   changed, find its source sentence and check who did what, how often, under
+   what conditions and with what certainty. Read each figure with its unit,
+   limit and owner. Swapping the deadlines on two actions can leave every date
+   in the document. When the brief singles out a passage, read the surrounding
+   text for broken references and leave sound passages as written.
    [fidelity.md](references/fidelity.md) explains each kind of difference.
 7. **Delivery.** Run the checker on the final text and make at most one
    corrective pass. Return the text or save the requested file. For "copy

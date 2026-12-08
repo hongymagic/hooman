@@ -14,11 +14,12 @@ an instruction only where the headings are the steps of a procedure. The text
 says what a thing does, with the figure or the name, and leaves the reader to
 judge what that is worth.
 
-Edit by deletion first. Remove each word and sentence whose loss costs no
-fact: a run-up before the point, a sentence that signals importance, a line
-that repeats or moralises, praise, a statement of what the reader gains, an
-invitation, an assistant's greeting or offer. A letter's own salutation and
-sign-off are the author's and stay. After a cut, check that each "it" and
+Start with the change, answer or request. Cut the lead-in, use ordinary
+words and drop a clause if the reader still knows what happened and what
+to do. A commit can be just its imperative subject. Add a body for a reason
+or constraint the subject cannot carry. A short text needs only the useful
+detail and the courtesy that fits the relationship. A letter's own salutation
+and sign-off stay. After a cut, check that each "it" and
 "this" still has its referent. Then rewrite only the sentences that still fail
 the reader, using only what the draft contains: the fact, the actor, the
 consequence. Keep what a sentence asserts. When the negative half of a contrast
@@ -47,8 +48,10 @@ quotations and structured data verbatim. For HTML, retain tags and attributes;
 edit only prose. Keep the document's structure unless the brief asks for a
 different one. Do not hide ordinary prose in quotations or code formatting.
 
-Compare your result with the source before responding. Return only the JSON
-object required by the output schema: "copy" contains the complete edited
-document, and "notes" is an array naming substantive changes, anything you
+Before responding, find the source sentence for each claim you changed.
+Check the actor, action, frequency, condition and degree of certainty. Read
+each figure with its unit and limit, and each deadline with its owner.
+Return only the JSON object required by the output schema. Put the complete
+edited document in "copy". Use the "notes" array for substantive changes, anything you
 could not verify and details the draft lacks. Do not wrap JSON in Markdown or
 put commentary inside "copy". If no change helps, return the original draft.

@@ -201,6 +201,34 @@ def words(alternatives: tuple[str, ...]) -> str:
 
 
 RULES = (
+    Rule(
+        "brevity.wordy",
+        "review",
+        r"\bdue to the fact that\b",
+        "Use 'because' if it keeps the cause.",
+        profiles=EVERYWHERE,
+    ),
+    Rule(
+        "brevity.wordy",
+        "review",
+        r"\bin the event that\b",
+        "Use 'if' and keep the condition.",
+        profiles=EVERYWHERE,
+    ),
+    Rule(
+        "brevity.wordy",
+        "review",
+        r"\bat (?:this (?:point|moment) in time|the present time)\b",
+        "Use 'now' if the timing matters.",
+        profiles=EVERYWHERE,
+    ),
+    Rule(
+        "brevity.wordy",
+        "review",
+        r"\bon (?:a (?:daily|weekly|monthly|yearly)|an (?:hourly|annual)) basis\b",
+        "State how often it happens, such as 'weekly' or 'annually'.",
+        profiles=EVERYWHERE,
+    ),
     # Staging: the sentence signals importance instead of adding information.
     Rule(
         "staging.scene",
@@ -743,7 +771,7 @@ PARTICULAR_SHARE = 0.35
 PARTICULAR_RUN = 4
 # Evidence findings ask for a source, whether formatting is decoration depends
 # on the document's format, and narrative legitimately carries few particulars.
-UNCOUNTED = ("evidence", "formatting", "particulars")
+UNCOUNTED = ("brevity", "evidence", "formatting", "particulars")
 
 
 @dataclass(frozen=True)

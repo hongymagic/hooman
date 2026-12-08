@@ -9,6 +9,34 @@ human text. The measurements are in the [validation notes](validation.md).
 
 ## Method
 
+### Fidelity review, 8 December 2026
+
+In a November preprint, Kaliutau planted one change in certainty, frequency
+or precision for each of 80 topics. Among the complete pairs, the increase in
+false approvals ranged from 23.3 to 60.0 percentage points across four model
+judges when the prose around the changed claim had also been rewritten.
+The Hooman editor now checks each revised claim against its source. Each
+comparison fixture tests the same error in the original wording and a broader rewrite.
+[Paper](https://arxiv.org/abs/2611.37726) and
+[study repository](https://github.com/akaliutau/semantic-drift).
+
+Two editorial teams published different ways to check an edit. Every graded
+one task against 13 changes a senior editor made to a draft. HybridAI's
+German proofreading task included 20 planted errors and ten sound passages
+to preserve. The local evaluation uses original English examples and reports
+faithful edits accepted alongside errors caught. Its answer key covers the
+comparison script. Reader preference needs a separate study.
+[Every's editorial benchmark](https://every.to/benchmarks/writing-benchmark)
+and [HybridAI's repository](https://github.com/HybridAIOne/hermes3000-writing-benchmark).
+
+Yu, Su and Howard reported on 3 December that a model rewriting claims for
+fact-checking sometimes removed a detail needed to verify them. Their
+experiment used FEVER claims with supplied evidence. For Hooman, the original
+document remains the reference even after a second editor revises the text.
+[Preprint](https://arxiv.org/abs/2612.06430).
+
+### Plain style
+
 **Older human text carries particulars, and model text carries fewer.** This
 project counted the sentences that hold a figure, a name, code, a link or a
 quotation. In READMEs and reference documents pinned before 2020 the median is

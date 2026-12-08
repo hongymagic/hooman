@@ -80,9 +80,9 @@ lines.
 2. The fact the reader lacks, with any link they need to act.
 3. What happens next, who does it and by when.
 
-A short message has no headings, bullets or bold. Do not restate the reader's
-question or summarise their own work back to them. Keep the courtesy the
-relationship calls for.
+For a text, write what you would send from a phone. “Running late. Can
+you start without me?” is a complete message. Keep the reader's time, place
+and next action. One natural courtesy is enough. State a condition once.
 
 ## Status report
 
@@ -107,8 +107,9 @@ separate sections, as in an NTSB accident report: `Factual Information`,
 
 A commit message, after
 [Tim Pope's 2008 note](https://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html):
-a capitalised summary of 50 characters or fewer in the imperative, a blank
-line, then a body wrapped at 72 characters that gives the reason.
+name the change in an imperative subject. Aim for 50 characters and follow
+the repository's prefix convention. Add a body only for a reason, constraint
+or consequence the subject cannot carry. Separate it with a blank line.
 
 A pull request: `Summary` of what changes for a user or caller, `Reason`,
 `Verification`, and `Risks` when there are any. It does not narrate the diff or

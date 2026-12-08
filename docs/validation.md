@@ -11,6 +11,94 @@ under [Plain style](#plain-style-21-november-2026). The test suite lives in
 python3 scripts/verify.py
 ```
 
+## Concision trials, 8 December 2026
+
+Eight development requests and eight held-out requests covered commit
+messages, texts, team chat and prose. Each set included two clean inputs.
+We froze the requests, fact checks and word budgets before generating any
+copy. Each run gave GPT-6.2 Sol the skill, forms and exemplars and the eight
+requests together. Codex CLI 0.174.0 ran each batch in a fresh read-only
+session at low reasoning effort with shell tools and apps disabled. The
+scoring keys stayed with the evaluator.
+
+A passing edit kept the listed facts, removed the marked filler and met its
+case's word budget. A clean input also had to come back verbatim. Budgets
+belong to the evaluation. The skill sets no general word limit.
+
+| Instructions | Development passes, two runs | Held-out passes, two runs |
+| --- | ---: | ---: |
+| Starting skill, with the fidelity update | 12/16 | 11/16 |
+| Lead with the request, allow a subject-only commit | 13/16 | |
+| Name the change, state each condition once | 14/16 | |
+| Try deleting a clause, give a short text example | 16/16 | 12/16 |
+| Same guidance with the release description | 15/16 | 12/16 |
+
+The last editorial change was selected on development results before the
+held-out outputs were read. The starting skill produced 226 words on the
+held-out runs and the release produced 227. Both preserved all four clean
+copies. The release passed all listed fact checks, but both of its uploader
+commit messages dropped the component name, which the rubric missed. The
+trial improved the pass count by one on these held-out requests.
+[Saved answers](evals/concision-2026-12-08.jsonl)
+
+To repeat a trial, give the writer the prompt output with the skill and its
+forms and exemplars, then score the returned ID-to-copy JSON object:
+
+```sh
+python3 scripts/evaluate_concision.py prompts test
+python3 scripts/evaluate_concision.py score test answers.json
+```
+
+### Phrase checks
+
+Each split paired nine wordy passages with nine clean ones. On the held-out
+split the old checker caught one wordy passage, a broader matcher caught
+eight and flagged seven clean passages, and the selected advisory caught
+seven with no clean flags. On the 703 pinned human documents it added four
+advisories and no blocking failures. For example, it suggests `weekly` for
+`on a weekly basis` and leaves `on a case-by-case basis` alone.
+
+## Fidelity comparison, 8 December 2026
+
+Version 3.1.0 adds 11 cases written for this project. Seven compare edits
+with their originals and four compare drafts with a brief. Each case runs
+the public CLI four times. Identical inputs must produce no findings. A
+faithful rewrite must have zero blocking findings and no `bounds` finding.
+Other advisories are allowed. A planted change must produce the expected
+category and severity.
+
+| Expected result | 3.0.0 | 3.1.0 |
+| --- | ---: | ---: |
+| Accept the unchanged source | 11/11 | 11/11 |
+| Accept a faithful rewrite | 10/11 | 11/11 |
+| Identify a planted change in the original wording | 3/11 | 11/11 |
+| Identify the same change inside a rewrite | 3/11 | 11/11 |
+
+Version 3.0.0 flagged `5 seconds` rewritten as `5 s`, and accepted
+`5 minutes` in its place. The cases also cover a transposed month and day,
+a business-day deadline, a changed upper bound and edits to a fee, a command
+and a link. This is a regression suite for known behaviours. It has no held-out
+model outputs or reader ratings.
+
+A separate check compared all 103 pinned technical and business documents
+with themselves. All returned zero findings. In 17 documents a line contained
+a digit followed by a space and `seconds`, `hours`, `days`, `weeks`, `months`
+or `years`. Substituting another duration unit in the first such line of
+each document produced a blocking number finding in all 17.
+
+In a separate trial an agent used the revised skill to tighten a support
+bulletin. It removed the opening filler and retained both teams' deadlines,
+the distinction between `may` and `must`, the request limit, the business-day
+condition and the contact instruction. This was one edit.
+
+```sh
+python3 scripts/evaluate_fidelity.py
+python3 scripts/evaluate_fidelity.py --compare-script ../hooman-3.0/human-writing/scripts/compare.py
+```
+
+The second command takes the comparison script from another full checkout.
+Each failed expectation identifies the case and the context that failed.
+
 ## Automated coverage
 
 The checker tests give every blocking rule a phrase that must fire and a set of

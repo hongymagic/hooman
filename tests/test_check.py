@@ -37,6 +37,29 @@ def rules(result: dict, severity: str | None = None) -> list[str]:
 
 
 class BlockingRuleTests(unittest.TestCase):
+    def test_wordy_phrases_keep_their_meaning_and_stay_advisory(self):
+        phrases = {
+            "fix: retry in the event that a lease expires": "if",
+            "I left due to the fact that my shift ended.": "because",
+            "At this point in time the backup is running.": "now",
+            "We rotate tokens on an annual basis.": "annually",
+        }
+        for profile in ("prose", "interface"):
+            for source, replacement in phrases.items():
+                with self.subTest(profile=profile, source=source):
+                    result = audit(source, profile=profile)
+                    found = [f for f in result["findings"] if f["rule"] == "brevity.wordy"]
+                    self.assertEqual(len(found), 1)
+                    self.assertIn(replacement, found[0]["advice"])
+                    self.assertEqual(found[0]["severity"], "review")
+                    self.assertTrue(result["passed"])
+        ordinary = "At this point the path turns. Report on a case-by-case basis. Jo is due to speak."
+        protected = "Use the term `due to the fact that`.\n\n> In the event that it rains."
+        for source in (ordinary, protected):
+            self.assertNotIn("brevity.wordy", rules(audit(source, "markdown")))
+        repeated = "We inspect on a weekly basis. " * 6
+        self.assertNotIn("density.signals", rules(audit(repeated)))
+
     def test_empty_phrases_and_leftovers_block(self):
         cases = {
             "In today's fast-paced digital world, work changes.": "staging.scene",

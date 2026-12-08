@@ -23,7 +23,7 @@ format follows its extension.
 | Kind | What is compared | A difference is |
 | --- | --- | --- |
 | `numbers` | Figures, amounts, percentages, times and versions, with their sign, currency and unit | an error |
-| `dates` | Month and weekday names | an error |
+| `dates` | Month and weekday names, and valid year-month-day dates such as `2026-03-04` | an error |
 | `links` | URLs of any scheme, `www.` addresses, email addresses, link destinations, reference links, HTML `href` and `src` | an error |
 | `code` | Inline code, fenced and indented blocks, front matter and HTML `code` or `pre` | an error |
 | `quotes` | Two or more words inside double quotation marks; block quotations in Markdown and HTML | an error |
@@ -31,6 +31,7 @@ format follows its extension.
 | `mentions` | A protected token stated more or fewer times than before | to review |
 | `negation` | Each negative with the two words after it | to review |
 | `modality` | Counts of words such as `may`, `must`, `if`, `only`, `until` | to review |
+| `bounds` | A limit or approximation immediately before a number, paired with that number | to review |
 | `headings` | Markdown headings | to review |
 | `typography` | Counts of curly quotation marks, em dashes and en dashes | to review |
 | `sentences` | Original sentences with under half their content words left anywhere in the revision | to review |
@@ -69,6 +70,27 @@ A minus sign, a currency such as `US$`, `am` or `pm` and the short units `k`,
 their spacing collapsed and code blocks line by line; a block that differs only
 in spacing says so.
 
+Duration units stay with their numbers from milliseconds through years.
+`five seconds` matches `5 s`, and `3 working days` matches `3 business days`.
+Changing `3 working days` to `3 calendar days` changes the reported figure.
+The comparison keeps the original scale, so a conversion from hours to minutes
+needs review even when the arithmetic is correct. `An hour` can stand in for
+`one hour`. Without an explicit count on either side, `once a day` can
+become `daily` without a number finding.
+
+A year-first date is compared as a whole. Swapping `2026-03-04` to
+`2026-04-03` changes the date even though every digit survives.
+Padded and unpadded months and days match. This rule also reads the date at
+the start of an ISO timestamp. Slash dates and dates written with month names
+receive only the existing checks on individual numbers and words.
+
+A `bounds` entry shows the phrase on each side. For example, `fewer than 10`
+and `less than 10` describe the same limit. Changing either to `at most 10`
+includes ten itself. Changing `about 15` to `exactly 15` adds precision.
+These findings ask for a reading because a word such as `over` can also mean
+“during”. In `--brief` mode only newly introduced bounds appear. Read the
+draft for dropped qualifications such as `about` in the brief.
+
 Some tokens are ambiguous, and the comparison leans towards not blocking an
 unchanged text:
 
@@ -76,8 +98,8 @@ unchanged text:
   in `in May` or `5th March`. Elsewhere they are read as words, so `May was
   slow` rewritten as `March was slow` shows under `names` and `modality` for
   review. Short forms such as `Jan` and `Thu` need a number beside them.
-- A unit written as a word, or outside the short list above, is not part of
-  the figure. `5 days` rewritten as `5 weeks` changes no token.
+- Other units can escape the comparison. Changing `5 litres` to `5 gallons`
+  still leaves the number `5`.
 - A numbered line straight after paragraph text is read as that paragraph
   going on, unless it starts a list at 1 or follows a list item. Re-wrapping a
   list item can therefore leave a figure at the start of a line, where it is
@@ -134,6 +156,9 @@ see any of these:
   reduced errors`.
 - Each action keeps its owner, its deadline and its condition. Business days,
   time zones and upper bounds survive.
+- A frequency keeps its force. Changing `often` to `always` can pass.
+  Check which action each date or limit belongs to even when both appear
+  somewhere in the revision.
 - A procedure keeps its order and its approval boundary.
 
 An example. The source:

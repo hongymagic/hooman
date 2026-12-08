@@ -1,0 +1,196 @@
+[
+  {
+    "split": "dev",
+    "id": "d1",
+    "request": "Edit this Git commit subject.",
+    "source": "Implement a change to the retry queue in order to prevent duplicate jobs from being enqueued.",
+    "budget": 9,
+    "facts": {
+      "retry": "retr(y|ies)",
+      "duplicate jobs": "duplica|dedup|once",
+      "jobs": "job"
+    }
+  },
+  {
+    "split": "dev",
+    "id": "d2",
+    "request": "Edit this Git commit message.",
+    "source": "Update the importer so that it keeps the cursor until the final page is saved. The reason for doing this is that a reconnect can repeat the last page.",
+    "budget": 22,
+    "facts": {
+      "cursor": "cursor",
+      "save boundary": "(?:sav|writ|writt|persist|commit).{0,22}(?:last|final) page|(?:last|final) page.{0,22}(?:sav|writ|writt|persist|commit)",
+      "reconnect": "reconnect",
+      "repeated page": "repeat|replay|resend|duplicat|twice"
+    }
+  },
+  {
+    "split": "dev",
+    "id": "d3",
+    "request": "Tighten this text to a friend.",
+    "source": "Hey, just wanted to give you a quick heads-up that I'll be at the west gate at 6:40 instead of 6:20. Could you please bring the blue folder with you?",
+    "budget": 17,
+    "facts": {
+      "place": "west gate",
+      "new time": "6[:.]40|six forty",
+      "old time": "6[:.]20|six twenty",
+      "bring folder": "bring|grab|take",
+      "folder": "blue folder"
+    }
+  },
+  {
+    "split": "dev",
+    "id": "d4",
+    "request": "Edit this team chat message.",
+    "source": "Just reaching out to ask if you could send the draft by noon, but only if Legal approves it. If they don't approve it, please hold it.",
+    "budget": 14,
+    "facts": {
+      "draft": "draft",
+      "deadline": "noon|midday|12(?::00)? ?pm",
+      "condition": "\\bif\\b|\\bonly\\b|\\bunless\\b|\\bafter\\b|\\bonce\\b|subject to|with legal|pending legal",
+      "approval": "legal.{0,16}(?:approv|sign|clear)|(?:approv|sign|clear).{0,16}legal"
+    }
+  },
+  {
+    "split": "dev",
+    "id": "d5",
+    "request": "Tighten this report sentence.",
+    "source": "It is worth noting that the pilot may cover up to 18 depots. It is important to bear in mind that the estimate excludes leased vehicles.",
+    "budget": 16,
+    "facts": {
+      "pilot": "pilot|trial",
+      "uncertainty": "\\bmay\\b|\\bmight\\b|\\bcould\\b|potential",
+      "maximum": "up to|at most|no more than|maximum|as many as",
+      "depots": "(?:18|eighteen) depots",
+      "exclusion": "exclud|omit|except|without|not.{0,10}includ|outside|doesn.t (?:cover|count)",
+      "vehicles": "leased vehicles"
+    }
+  },
+  {
+    "split": "dev",
+    "id": "d6",
+    "request": "Edit this notice for staff.",
+    "source": "As a reminder, staff should use the south stairs while the lift is closed for repairs. The south stairs are the stairs to use until the lift reopens.",
+    "budget": 13,
+    "facts": {
+      "stairs": "south stairs|south stairwell|southern stairs",
+      "lift": "lift|elevator",
+      "closure": "closed|out of service|being repaired|under repair|reopens|repairs"
+    }
+  },
+  {
+    "split": "dev",
+    "id": "d7",
+    "request": "Edit this text to a friend.",
+    "source": "At the side door. Can you buzz me in?",
+    "budget": 9,
+    "keep": true
+  },
+  {
+    "split": "dev",
+    "id": "d8",
+    "request": "Edit this Git commit subject.",
+    "source": "Reject empty export paths",
+    "budget": 4,
+    "keep": true
+  },
+  {
+    "split": "test",
+    "id": "t1",
+    "request": "Edit this Git commit subject.",
+    "source": "Make the necessary changes to the receipt parser so that it can accept lowercase currency codes.",
+    "budget": 9,
+    "facts": {
+      "parser": "pars|receipt",
+      "lowercase": "lowercase|lower.case|case.insensitiv",
+      "currency codes": "currenc"
+    }
+  },
+  {
+    "split": "test",
+    "id": "t2",
+    "request": "Edit this Git commit message.",
+    "source": "This commit changes the uploader to keep the local copy until the checksum matches. This is necessary because the remote store can acknowledge a partial write.",
+    "budget": 23,
+    "facts": {
+      "local copy": "local (?:copy|file|data)",
+      "checksum": "checksum",
+      "condition": "until|only after|only when|before|unless",
+      "partial write": "partial|incomplete|truncat",
+      "acknowledgement": "acknowledg|\\back\\b|confirm|report success|return success"
+    }
+  },
+  {
+    "split": "test",
+    "id": "t3",
+    "request": "Tighten this text to your flatmate.",
+    "source": "Hey, just a quick message to let you know that the plumber moved the visit from Tuesday to Thursday. Could you please leave the spare key with Jo?",
+    "budget": 18,
+    "facts": {
+      "plumber": "plumb",
+      "old day": "tue",
+      "new day": "thu",
+      "key": "spare key",
+      "recipient": "\\bjo\\b"
+    }
+  },
+  {
+    "split": "test",
+    "id": "t4",
+    "request": "Edit this project chat message.",
+    "source": "Just circling back to say that I can cover the morning shift if Dev takes the afternoon. I can't cover both shifts.",
+    "budget": 15,
+    "facts": {
+      "morning": "morning",
+      "conditional": "\\bif\\b|provided|as long as|only when|on condition",
+      "teammate": "\\bdev\\b",
+      "afternoon": "afternoon",
+      "one shift only": "can.t.{0,12}both|cannot.{0,12}both|not.{0,12}both|only (?:one|the morning)|one shift only"
+    }
+  },
+  {
+    "split": "test",
+    "id": "t5",
+    "request": "Tighten this operations note.",
+    "source": "For the purposes of this trial, refunds under $45 may be processed without a supervisor. Refunds of $45 or more still require a supervisor.",
+    "budget": 21,
+    "facts": {
+      "trial": "trial|pilot",
+      "amount": "\\$45\\b",
+      "exclusive limit": "under|below|less than|fewer than|<\\s*\\$45",
+      "discretion": "\\bmay\\b|\\bcan\\b|allowed|permitted|optional",
+      "supervisor": "supervis",
+      "higher threshold": "or more|and (?:above|up|over)|or higher|at least|otherwise|all other|from \\$45|\\$45\\+"
+    }
+  },
+  {
+    "split": "test",
+    "id": "t6",
+    "request": "Edit this notice for visitors.",
+    "source": "Due to the fact that the footbridge is closed for inspection, visitors must use the ferry. The ferry is free for the duration of the closure.",
+    "budget": 16,
+    "facts": {
+      "footbridge": "footbridge|foot bridge",
+      "inspection": "inspect",
+      "use ferry": "ferry",
+      "required": "must|use|take|need to|have to",
+      "cost": "free|no (?:charge|cost)|without charge"
+    }
+  },
+  {
+    "split": "test",
+    "id": "t7",
+    "request": "Edit this Git commit subject.",
+    "source": "Keep draft invoices out of billing totals",
+    "budget": 7,
+    "keep": true
+  },
+  {
+    "split": "test",
+    "id": "t8",
+    "request": "Edit this text to a friend.",
+    "source": "Thanks for getting me home last night.",
+    "budget": 7,
+    "keep": true
+  }
+]

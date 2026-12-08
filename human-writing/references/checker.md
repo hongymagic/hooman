@@ -67,6 +67,7 @@ are emptier than others.
 
 | ID | Severity | What it matches |
 | --- | --- | --- |
+| `brevity.wordy` | review | Longer forms of `because`, `if`, `now` or a frequency such as `weekly`. Applies to prose and interface strings and does not count towards density. |
 | `staging.scene` | error | Stock scene-setting openers |
 | `staging.announcement` | error | A phrase announcing that a point or a piece of news is coming |
 | `staging.runup` | error, review | Run-ups before the point; catch-all openers are advisory |
@@ -126,9 +127,8 @@ are emptier than others.
 Formatting and heading rules apply to Markdown and plain text. HTML carries its
 formatting in tags the checker removes. Formatting findings never block and
 never count towards `density.signals`: whether a bold label is decoration or
-structure depends on the document, which the checker cannot see. Evidence and
-particulars findings do not count either, and an allowed finding stops counting
-too.
+structure depends on the document, which the checker cannot see. Brevity,
+evidence, particulars and allowed findings also stay out of the count.
 
 A heading reported as `pitch.heading` is one finding: a benefit or a call
 inside it is not reported again. The particulars count takes sentences of four

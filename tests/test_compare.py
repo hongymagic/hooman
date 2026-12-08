@@ -106,6 +106,43 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(difference(result, "mentions")["note"], "January 2 to 1")
         self.assertEqual(difference(result, "mentions")["severity"], "review")
 
+    def test_bounds_stay_with_their_figures(self):
+        original = "Accept fewer than 10 requests but more than 20 replies."
+        rewrite = "Accept more than 10 requests but fewer than 20 replies."
+        for brief in (False, True):
+            with self.subTest(brief=brief):
+                change = difference(compare(original, rewrite, brief=brief), "bounds")
+                self.assertEqual(change["severity"], "review")
+                self.assertEqual(change["added"], ["fewer than 20", "more than 10"])
+                expected = [] if brief else ["fewer than 10", "more than 20"]
+                self.assertEqual(change["dropped"], expected)
+
+    def test_equivalent_bounds_and_unrelated_phrases(self):
+        for before, after in (
+            ("no more than ten", "up to 10"),
+            ("not fewer than 2", "at least two"),
+            ("less than 1,000", "fewer than 1000"),
+            ("roughly 5%", "about 5 per cent"),
+            ("at most one request", "up to 1 request"),
+            ("about the outage", "around the outage"),
+            ("more than\n\n5 users", "5 users"),
+        ):
+            with self.subTest(before=before):
+                self.assertNotIn("bounds", kinds(compare(before, after)))
+        source = "Plan for about 15 users."
+        self.assertEqual(
+            difference(compare(source, "Plan for 15 users."), "bounds")["dropped"],
+            ["about 15"],
+        )
+        repeated = compare(source, source + " " + source, brief=True)
+        self.assertNotIn("bounds", kinds(repeated))
+        emphasis = compare(
+            "Fewer than **10** requests.", "Fewer than 10 requests.",
+            "markdown", "markdown",
+        )
+        self.assertNotIn("bounds", kinds(emphasis))
+        self.assertIn("bounds", kinds(compare("at most one", "at least one")))
+
     def test_dropped_claims_show_as_unmatched_sentences_and_vocabulary(self):
         original = (
             "The cache stores each response for sixty seconds. Women voted in large "
@@ -183,7 +220,7 @@ class CompareTests(unittest.TestCase):
         invented = faithful + " Switch in under 60 seconds with Zero-knowledge sync."
         result = compare(brief, invented, brief=True)
         self.assertFalse(result["passed"])
-        self.assertEqual(difference(result, "numbers")["added"], ["60"])
+        self.assertEqual(difference(result, "numbers")["added"], ["60 seconds"])
         self.assertEqual(difference(result, "numbers")["dropped"], [])
         self.assertIn("Zero-knowledge", difference(result, "names")["added"])
         self.assertNotIn("negation", kinds(result))

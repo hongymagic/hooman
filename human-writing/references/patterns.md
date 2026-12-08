@@ -115,6 +115,20 @@ importance with the consequence: what breaks, costs or changes.
 The ending repeats the piece or reaches for uplift. End on the last concrete
 fact. Keep a closing line that adds a next step, a date or a decision.
 
+## Wordy phrases
+
+`brevity.wordy` marks phrases with a short equivalent. Preserve what the
+phrase says about cause, conditions or timing.
+
+| Phrase | Possible edit |
+| --- | --- |
+| `due to the fact that` | `because` |
+| `in the event that` | `if` |
+| `at this point in time` | `now` |
+| `on a weekly basis` | `weekly` |
+
+Keep wording required by a quotation, agreement or house style.
+
 ## Rhythm
 
 A shape is applied whether or not the meaning has it.
@@ -400,7 +414,7 @@ for interface copy in [forms.md](forms.md) gives the full standard.
 
 Six or more advisory findings at ten or more per thousand words block as a
 group. That density is rare in the human calibration texts and usual in model
-drafts. Evidence, formatting and particulars findings do not count towards it.
+drafts. Brevity, evidence, formatting and particulars findings do not count towards it.
 
 Every accumulation finding, this one and the contrast, cluster, trailing
 clause and pitched heading counts, asks for a judgement on each instance. Fix the empty ones. Keep

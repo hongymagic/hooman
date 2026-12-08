@@ -33,8 +33,8 @@ and checksums. To build the archives from a checkout:
 python3 scripts/package.py
 ```
 
-For version 3.0.0 this creates `dist/human-writing-3.0.0.zip`,
-`dist/hooman-3.0.0-plugin.zip` and `dist/SHA256SUMS`.
+For version 3.1.0 this creates `dist/human-writing-3.1.0.zip`,
+`dist/hooman-3.1.0-plugin.zip` and `dist/SHA256SUMS`.
 
 ### Codex
 
@@ -79,6 +79,7 @@ manifests.
 Name the skill and the job in a request:
 
 - “Use human-writing to edit this draft. Keep my tone.”
+- “Tighten this commit message. Keep the reason for the change.”
 - “Draft a status update from these facts.”
 - “Review this ADR without rewriting it.”
 - “Write the labels and empty states for this page.”
@@ -156,6 +157,10 @@ The edit changed a figure, dropped the approver and turned a possibility into a
 commitment. With `--brief`, the first file is a list of supplied facts and the
 report shows what the draft added to it.
 
+The comparison reads `5 business days` and `2026-03-04` as whole values.
+Changing the duration to `5 weeks` or swapping the month and day blocks the
+edit. Changing `fewer than 10` to `more than 10` asks for review.
+
 ### Second-model edit
 
 ```sh
@@ -201,8 +206,8 @@ python3 scripts/calibrate.py measure --rules
 python3 scripts/verify.py
 ```
 
-The command runs the regression tests, checks this repository's prose with the
-checker and validates both archives. CI runs it on Linux, macOS and Windows.
+The command runs the regression tests and paired fidelity cases, checks this
+repository's prose and validates both archives. CI runs it on Linux, macOS and Windows.
 The tests make no model calls and no network calls.
 [docs/releases.md](docs/releases.md) covers releases.
 

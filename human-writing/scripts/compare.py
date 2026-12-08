@@ -14,6 +14,7 @@ import json
 import re
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 # Isolated interpreters (python -I) leave the script's directory off the path.
@@ -46,28 +47,67 @@ TEENS = (
 ).split()
 TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
 WORD_VALUES = {
+    "a": 1,
+    "an": 1,
     "zero": 0,
     **{word: value for value, word in enumerate(UNITS, 1)},
     **{word: value for value, word in enumerate(TEENS, 10)},
     **{word: 10 * value for value, word in enumerate(TENS, 2)},
 }
-# "one" is usually a pronoun, so on its own it is not a figure; `compare`
-# lets it stand in for a 1 only beside the same word. "Zero-knowledge" and
-# "zero-day" are terms, not counts.
+# Keep the scale as written: 1 day must not silently turn into 24 hours.
+# In particular, "m" already means a magnitude or unit and is ambiguous.
+DURATION_UNITS = {
+    spelling: unit
+    for unit, spellings in (
+        ("ms", ("ms", "msec", "msecs", "millisecond", "milliseconds")),
+        ("s", ("s", "sec", "secs", "second", "seconds")),
+        ("min", ("min", "mins", "minute", "minutes")),
+        ("h", ("h", "hr", "hrs", "hour", "hours")),
+        ("day", ("day", "days")),
+        (
+            "business day",
+            ("business day", "business days", "working day", "working days"),
+        ),
+        ("calendar day", ("calendar day", "calendar days")),
+        ("week", ("wk", "wks", "week", "weeks")),
+        ("month", ("month", "months")),
+        ("year", ("yr", "yrs", "year", "years")),
+    )
+    for spelling in spellings
+}
+# In "one second opinion" the count belongs to the opinion. The hyphen is
+# also common in ordinal compounds such as "two second-place finishes".
+DURATION_UNIT = (
+    r"(?!(?ai:second[ -](?:opinions?|chances?|places?|hands?)\b))"
+    r"(?a:" + "|".join(DURATION_UNITS).replace(" ", "[ -]") + r")\b"
+)
+# Articles count only with singular, spelled-out units. In "once a day",
+# the article alone need not survive an edit to "daily".
+ARTICLE_UNIT = r"(?:(?:(?:business|working|calendar)[ -])?day|hour|minute|second|millisecond|week|month|year)\b"
+NUMBER_EMPHASIS = re.compile(
+    r"(?<![\w*_])(?P<mark>\*{1,3}|_{1,3})(?=\S)"
+    r"(?P<body>[^*_\n]+?)(?<=\S)(?P=mark)(?![\w*_])"
+)
+# "one" is usually a pronoun; count it as a figure before a recognised unit.
+# Elsewhere `compare` lets it stand in for a 1 only beside the same word.
+# "Zero-knowledge" and "zero-day" are terms, not counts.
 NUMBER_WORD = (
     rf"\b(?:(?:{'|'.join(TENS)})(?:[- ](?:{'|'.join(UNITS)}))?"
     rf"|{'|'.join(['zero(?!-)', *UNITS[1:], *TEENS])}"
+    rf"|one(?=[ -]{DURATION_UNIT})|(?P<article>an?)(?= {ARTICLE_UNIT})(?= {DURATION_UNIT})"
     r"|hundred|thousand|million|billion|half|twice|dozen)\b"
 )
 NUMBER = re.compile(
     # A sign belongs to the figure after a space or a bracket. Between two
     # figures the same mark is a range or a date.
-    r"(?P<sign>(?<![\w.-])[-−+])?"
+    r"(?:(?P<sign>(?<![\w.-])[-−+])?"
     r"(?P<currency>(?-i:[A-Z]{1,3})?[$€£¥])?"
     r"(?P<figure>(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:[.:]\d+)*|(?<![\w.])\.\d+)"
     r"(?P<suffix> ?%| ?per ?cent\b|(?:st|nd|rd|th)\b"
     r"| ?(?:[ap]\.?m\b\.?|ms|bn|[kmxsh])\b)?"
-    rf"|(?P<word>{NUMBER_WORD})",
+    rf"|(?P<word>{NUMBER_WORD}))"
+    # A currency amount or a figure with its own suffix is already complete.
+    rf"(?(suffix)|(?(currency)|(?:(?:[ -]|(?<=\d))(?P<duration>{DURATION_UNIT}))?))",
     re.I,
 )
 # Suffixes that are a way of writing, not part of the figure.
@@ -88,6 +128,13 @@ DATE = re.compile(
     "|(?:"
     + "|".join(rf"(?<=\b(?i:{word})\s)" for word in BEFORE_A_MONTH)
     + r")(?:May|March|MAY|MARCH)\b"
+)
+# Keep year, month and day together, including the date in an ISO timestamp.
+# Underscores may delimit Markdown emphasis, but paths and identifiers have
+# their own meaning even when they contain a group of date-shaped digits.
+CALENDAR_DATE = re.compile(
+    r"(?<![\w./\\‑-])_{0,3}(?P<value>[0-9]{4}[-‑–][0-9]{1,2}[-‑–][0-9]{1,2})"
+    r"(?:_{0,3}(?![\w/\\‑-]|\.\w)|(?=[Tt][0-9]{2}:[0-9]{2}))"
 )
 URL = re.compile(
     r"(?<![\w.+-])(?:[A-Za-z][A-Za-z0-9+.-]{1,20}://|mailto:|www\.(?=[\w-]+\.[\w-]))"
@@ -144,6 +191,21 @@ MODALITY = re.compile(
     r"|estimated|planned|proposed|draft|tentative)\b",
     re.I,
 )
+BOUND_FORMS = {
+    "less than": ("less than", "fewer than", "under", "below"),
+    "more than": ("more than", "greater than", "over", "above"),
+    "at most": (
+        "at most", "up to", "no more than", "no greater than", "not more than",
+    ),
+    "at least": (
+        "at least", "no less than", "no fewer than", "not less than", "not fewer than",
+    ),
+    "about": ("about", "around", "roughly", "approximately"),
+    "exactly": ("exactly",),
+}
+BOUND_KEYS = {form: key for key, forms in BOUND_FORMS.items() for form in forms}
+BOUND = re.compile(r"\b((?ai:" + "|".join(BOUND_KEYS) + r"))[ \t]+")
+BOUND_ONE = re.compile(r"(?ai:one)\b")
 CONTENT_WORD = re.compile(r"[a-z][a-z'-]{3,}")
 FUNCTION_WORDS = frozenset(
     "about after also been before being both could does each from have here into"
@@ -425,14 +487,19 @@ def number(match: re.Match) -> str:
     5 ms and 5ms, 5 per cent and 5%, 14th and 14, twenty-one and 21."""
     if match["word"]:
         words = re.split("[- ]", match["word"].casefold())
-        if words[0] not in WORD_VALUES:
-            return words[0]
-        return str(sum(WORD_VALUES[word] for word in words))
-    figure = match["figure"].replace(",", "")
-    if figure.startswith("."):
-        figure = "0" + figure
-    # 09:30 and 9:30 are the same time; a leading zero is formatting.
-    figure = re.sub(r"^0+(?=\d)", "", figure)
+        figure = (
+            str(sum(WORD_VALUES[word] for word in words))
+            if words[0] in WORD_VALUES
+            else words[0]
+        )
+    else:
+        figure = match["figure"].replace(",", "")
+        if figure.startswith("."):
+            figure = "0" + figure
+        # 09:30 and 9:30 are the same time; a leading zero is formatting.
+        figure = re.sub(r"^0+(?=\d)", "", figure)
+    if match["duration"]:
+        figure += DURATION_UNITS[match["duration"].lower().replace("-", " ")]
     suffix = re.sub(r"[ .]", "", (match["suffix"] or "").casefold())
     sign = "-" if match["sign"] in ("-", "−") else ""
     currency = (match["currency"] or "").casefold()
@@ -446,6 +513,24 @@ def unnumbered(line: str) -> str:
         return line
     digits = marker.end(1) - marker.start(1)
     return line[: marker.start(1)] + "-" + " " * digits + line[marker.end(1) + 1 :]
+
+
+def bounds(prose: str) -> Tokens:
+    """Pair a written limit or approximation with the number immediately after it."""
+    found = Tokens()
+    for phrase in BOUND.finditer(prose):
+        value = NUMBER.match(prose, phrase.end())
+        if value:
+            figure = number(value)
+        else:
+            # "At most one" is a count even without a unit.
+            value = BOUND_ONE.match(prose, phrase.end())
+            if not value:
+                continue
+            figure = "1"
+        key = BOUND_KEYS[phrase[1].casefold()] + " " + figure
+        found.note(key, prose[phrase.start() : value.end()])
+    return found
 
 
 def beside(words: list[str], target: str) -> set[str]:
@@ -550,7 +635,10 @@ def tokens(source: str, format: str, keep_code: bool = False) -> dict:
     prose = (quoting if keep_code else CODE_SPAN.sub(" ", text)).translate(PRIVATE)
     for match in URL.finditer(prose):
         links.note(link(match[0].rstrip(".,;:!?)*_~>]'\"")))
-    prose = re.sub(r"(?<=\S)[ \t]{2,}", " ", URL.sub(" ", prose).translate(NORMALISE))
+    # En dashes can separate two calendar dates; normalising them first would
+    # make a date range indistinguishable from a hyphenated identifier.
+    visible_prose = URL.sub(" ", prose)
+    prose = re.sub(r"(?<=\S)[ \t]{2,}", " ", visible_prose.translate(NORMALISE))
     lines = prose.split("\n")
     prose = "\n".join(
         unnumbered(line) if kind == "item" else line
@@ -570,11 +658,26 @@ def tokens(source: str, format: str, keep_code: bool = False) -> dict:
     # A month or weekday is compared as a date, so it is neither a name nor "may".
     undated = DATE.sub(lambda match: " " * len(match[0]), flowed)
     marked, seen = names(structure, undated)
-    numbers, dates = Tokens(), Tokens()
-    for match in NUMBER.finditer(flowed):
-        numbers.note(number(match), match[0])
+    numbers, dates, article_durations = Tokens(), Tokens(), Tokens()
+    # A styled figure and its unit are still adjacent. Preserve newlines,
+    # list boundaries and underscores inside identifiers.
+    numeric_prose = (
+        NUMBER_EMPHASIS.sub(r"\g<body>", flowed) if format == "markdown" else flowed
+    )
+    numeric_prose = re.sub(r"[ \t\u00a0\u2009\u202f]+", " ", numeric_prose)
+    for match in NUMBER.finditer(numeric_prose):
+        counts = article_durations if match["article"] else numbers
+        counts.note(number(match), match[0])
     for match in DATE.finditer(flowed):
         dates.note(match[0][:3].casefold(), match[0])
+    for match in CALENDAR_DATE.finditer(visible_prose):
+        value = match["value"]
+        year, month, day = map(int, value.translate(NORMALISE).split("-"))
+        try:
+            calendar_date = date(year, month, day)
+        except ValueError:
+            continue
+        dates.note(calendar_date.isoformat(), value)
     spoken = re.findall(r"[a-z0-9]+", flowed.casefold())
     typography = {
         mark: len(re.findall(marks, source)) for mark, marks in TYPOGRAPHY.items()
@@ -582,6 +685,7 @@ def tokens(source: str, format: str, keep_code: bool = False) -> dict:
     return {
         "words": len(prose.split()),
         "numbers": numbers,
+        "article_durations": article_durations,
         "ones": beside(spoken, "one"),
         "singles": beside(spoken, "1"),
         "dates": dates,
@@ -606,6 +710,7 @@ def tokens(source: str, format: str, keep_code: bool = False) -> dict:
         "modality": Counter(
             match[0].casefold() for match in MODALITY.finditer(undated)
         ),
+        "bounds": bounds(numeric_prose),
         "headings": Counter(
             re.sub(r"^[#\s]+|[#\s]+$", "", flowed[block.start : block.end]).casefold()
             for block in structure
@@ -626,6 +731,14 @@ def compare(
     # A brief may give a fact in backticks; the draft is free to state it in prose.
     before = tokens(original, original_format, keep_code=brief)
     after = tokens(revised, revised_format)
+    # Match "an hour" to an explicit "one hour" on either side, preserving
+    # the mention counts. Standalone articles are too ambiguous to protect.
+    explicit = before["numbers"].keys() | after["numbers"].keys()
+    for document in (before, after):
+        counts, articles = document["numbers"], document["article_durations"]
+        for key in articles.keys() & explicit:
+            counts[key] += articles[key]
+            counts.forms.setdefault(key, articles.forms[key])
     differences = []
 
     def record(kind: str, dropped: list[str], added: list[str], note: str = "") -> None:
@@ -686,6 +799,15 @@ def compare(
         sorted(
             name for name in after["names"] if name.casefold() not in before["seen"]
         ),
+    )
+    old_bounds, new_bounds = before["bounds"], after["bounds"]
+    added_bounds = (
+        new_bounds.keys() - old_bounds.keys() if brief else new_bounds - old_bounds
+    )
+    record(
+        "bounds",
+        sorted(old_bounds.forms[key] for key in old_bounds - new_bounds),
+        sorted(new_bounds.forms[key] for key in added_bounds),
     )
     if not brief:
         # A fact stated twice and now once is still stated; show it for a look.

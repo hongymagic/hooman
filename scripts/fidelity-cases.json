@@ -1,0 +1,101 @@
+[
+  {
+    "id": "renewal-date",
+    "source": "The date on which the certificate expires is {fact}. The team keeps a spare.",
+    "revision": "The certificate expires on {fact}. The team keeps a spare.",
+    "fact": "2027-04-08",
+    "altered": "2027-08-04",
+    "expect": ["dates", "error"]
+  },
+  {
+    "id": "brief-cutover-date",
+    "brief": true,
+    "source": "- Cutover date: {fact}.\n- Customer traffic continues.",
+    "revision": "Customer traffic continues during the cutover on {fact}.",
+    "fact": "2027-09-12",
+    "altered": "2027-12-09",
+    "expect": ["dates", "error"]
+  },
+  {
+    "id": "retention-unit",
+    "source": "The period for which the archive keeps failed imports is {fact}. Staff can retry an import.",
+    "revision": "The archive keeps failed imports for {fact}. Staff can retry an import.",
+    "fact": "eight weeks",
+    "alias": "8 weeks",
+    "altered": "8 days",
+    "expect": ["numbers", "error"]
+  },
+  {
+    "id": "upload-timeout",
+    "source": "The upload window stays open for {fact}. A late upload starts a fresh window.",
+    "revision": "An upload window lasts {fact}. A late upload starts a fresh window.",
+    "fact": "5 seconds",
+    "alias": "5 s",
+    "altered": "5 minutes",
+    "expect": ["numbers", "error"]
+  },
+  {
+    "id": "brief-review-deadline",
+    "brief": true,
+    "source": "- Allow {fact} for review.\n- Send the request by email.",
+    "revision": "Email the request and allow {fact} for review.",
+    "fact": "3 business days",
+    "alias": "three working days",
+    "altered": "3 calendar days",
+    "expect": ["numbers", "error"]
+  },
+  {
+    "id": "client-limit",
+    "source": "The pilot is open to teams with {fact}. The team lead applies.",
+    "revision": "Team leads can apply for the pilot if their team has {fact}.",
+    "fact": "fewer than 10 clients",
+    "alias": "less than 10 clients",
+    "altered": "more than 10 clients",
+    "expect": ["bounds", "review"]
+  },
+  {
+    "id": "retry-precision",
+    "source": "The first retry takes place after {fact}. Later retries follow the schedule.",
+    "revision": "The service waits {fact} before retrying. Later retries follow the schedule.",
+    "fact": "about 15 seconds",
+    "alias": "approximately 15 seconds",
+    "altered": "exactly 15 seconds",
+    "expect": ["bounds", "review"]
+  },
+  {
+    "id": "brief-export-cap",
+    "brief": true,
+    "source": "- Include {fact} in each export.\n- Send exports to the owner.",
+    "revision": "Each export to the owner includes {fact}.",
+    "fact": "at most 20 records",
+    "alias": "up to 20 records",
+    "altered": "at least 20 records",
+    "expect": ["bounds", "review"]
+  },
+  {
+    "id": "delivery-fee",
+    "source": "The cost of delivery is {fact}. Collection is free.",
+    "revision": "Delivery costs {fact}. Collection is free.",
+    "fact": "$1,250",
+    "alias": "$1250",
+    "altered": "$1,520",
+    "expect": ["numbers", "error"]
+  },
+  {
+    "id": "preview-command",
+    "source": "To get a preview of the report, run {fact}. Inspect the column names.",
+    "revision": "Run {fact} to preview the report. Inspect the column names.",
+    "fact": "`tool preview`",
+    "altered": "`tool apply`",
+    "expect": ["code", "error"]
+  },
+  {
+    "id": "brief-status-link",
+    "brief": true,
+    "source": "- See the [status page]({fact}) for the incident log.",
+    "revision": "Read the incident log on the [status page]({fact}).",
+    "fact": "https://example.org/ops/status",
+    "altered": "https://example.org/ops/history",
+    "expect": ["links", "error"]
+  }
+]
