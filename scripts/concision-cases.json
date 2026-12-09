@@ -113,6 +113,7 @@
     "source": "This commit changes the uploader to keep the local copy until the checksum matches. This is necessary because the remote store can acknowledge a partial write.",
     "budget": 23,
     "facts": {
+      "uploader": "\\buploader\\b",
       "local copy": "local (?:copy|file|data)",
       "checksum": "checksum",
       "condition": "until|only after|only when|before|unless",

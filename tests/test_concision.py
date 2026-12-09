@@ -6,7 +6,7 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
-from evaluate_concision import score_case  # noqa: E402
+from evaluate_concision import CASES, score_case  # noqa: E402
 
 
 class ConcisionTests(unittest.TestCase):
@@ -28,6 +28,26 @@ class ConcisionTests(unittest.TestCase):
         self.assertFalse(filler["missing"])
         self.assertTrue(filler["filler"])
         self.assertGreater(filler["words"], case["budget"])
+
+    def test_uploader_case_checks_the_component_apart_from_brevity(self):
+        cases = json.loads(CASES.read_text(encoding="utf-8"))
+        case = next(case for case in cases if case["id"] == "t2")
+        short = (
+            "Keep the local copy until the checksum matches. "
+            "The remote store can acknowledge a partial write."
+        )
+        long = (
+            "Keep the local copy until the checksum matches. This is necessary "
+            "because the remote store can acknowledge a write even if the write "
+            "is only partial."
+        )
+        for prefix, missing in [("Uploader: ", []), ("", ["uploader"])]:
+            for text, within_budget in [(short, True), (long, False)]:
+                with self.subTest(prefix=prefix, within_budget=within_budget):
+                    result = score_case(case, prefix + text)
+                    self.assertEqual(result["missing"], missing)
+                    self.assertFalse(result["filler"])
+                    self.assertEqual(result["words"] <= result["budget"], within_budget)
 
     def test_clean_controls_preserve_punctuation(self):
         case = {"id": "clean", "source": "Meet at 6:20.", "keep": True, "budget": 3}

@@ -49,6 +49,28 @@ python3 scripts/evaluate_concision.py prompts test
 python3 scripts/evaluate_concision.py score test answers.json
 ```
 
+### Uploader regression, 9 December 2026
+
+The `t2` fact check now requires the name `uploader`. All six saved answers
+to that request omit it. Across two runs per variant, 10 of 12 edits pass
+the revised fact checks, down from 12. Word counts and clean controls do not
+change. No new answers were generated.
+
+| Saved variant | Overall passes, original rubric | Overall passes, revised rubric |
+| --- | ---: | ---: |
+| Starting skill (`baseline`) | 11/16 | 9/16 |
+| Clause deletion (`cut`) | 12/16 | 10/16 |
+| Release (`release`) | 12/16 | 10/16 |
+
+The [original rubric](https://github.com/hongymagic/hooman/blob/0351516f5714330ab42d52d6420c9f82a5b76e4e/scripts/concision-cases.json)
+reproduces the 8 December results with the saved answers.
+
+The regression pairs edits with and without the name, both under and over the
+word budget. A name match cannot tell whether the roles are right. Before
+looking at the scores, a second reader can check the source against the edit:
+does the uploader keep the local copy, and does the remote store acknowledge
+the partial write?
+
 ### Phrase checks
 
 Each split paired nine wordy passages with nine clean ones. On the held-out
