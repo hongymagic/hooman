@@ -1,0 +1,150 @@
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from importlib.util import find_spec
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+
+SKILLS = Path(__file__).resolve().parents[1] / "skills"
+CONTRAST = SKILLS / "hooman-accessibility/scripts/contrast.py"
+VISUAL = SKILLS / "hooman-visual/scripts/visual.py"
+
+
+def run(script, *arguments, input_text=None):
+    return subprocess.run(
+        [sys.executable, str(script), *map(str, arguments)],
+        input=input_text, capture_output=True, text=True, check=False, timeout=45,
+    )
+
+
+class ContrastTests(unittest.TestCase):
+    def test_threshold_uses_the_unrounded_ratio_for_the_selected_context(self):
+        result = run(CONTRAST, "#587e78", "fff")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertFalse(report["passes"])
+        self.assertLess(report["ratio"], 4.5)
+        self.assertEqual(round(report["ratio"], 2), 4.50)
+        for context in ("large", "ui"):
+            with self.subTest(context=context):
+                alternate = run(CONTRAST, "#fff", "587e78", "--context", context)
+                self.assertEqual(alternate.returncode, 0, alternate.stderr)
+                self.assertEqual(json.loads(alternate.stdout)["ratio"], report["ratio"])
+        self.assertEqual(run(CONTRAST, "#ffffff80", "#fff").returncode, 2)
+
+    def test_mcp_handshake_call_and_error_recovery(self):
+        requests = [
+            {"id": 1, "method": "initialize", "params": {
+                "protocolVersion": "2025-03-26", "capabilities": {},
+                "clientInfo": {"name": "fixture", "version": "1"},
+            }},
+            {"method": "notifications/initialized"},
+            {"id": 2, "method": "tools/list"},
+            {"id": 3, "method": "tools/call", "params": {
+                "name": "check_contrast", "arguments": {"foreground": "#323"},
+            }},
+            {"id": 4, "method": "tools/call", "params": {
+                "name": "check_contrast", "arguments": {"foreground": "#323", "background": "#fff"},
+            }},
+            {"id": 5, "method": "unknown"},
+        ]
+        stream = "\n".join(json.dumps({"jsonrpc": "2.0", **request}) for request in requests)
+        result = run(CONTRAST, "--mcp", input_text=stream + "\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        answers = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertEqual([item["id"] for item in answers], [1, 2, 3, 4, 5])
+        self.assertEqual(answers[0]["result"]["protocolVersion"], "2025-03-26")
+        self.assertEqual(answers[1]["result"]["tools"][0]["name"], "check_contrast")
+        self.assertTrue(answers[2]["result"]["isError"])
+        self.assertEqual(json.loads(answers[3]["result"]["content"][0]["text"]),
+                         json.loads(run(CONTRAST, "#323", "#fff").stdout))
+        self.assertEqual(answers[4]["error"]["code"], -32601)
+
+
+class VisualTests(unittest.TestCase):
+    @unittest.skipUnless(find_spec("PIL"), "visual raster extra requires Pillow")
+    def test_image_measurements_threshold_and_dimension_mismatch(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            reference, candidate, diff = (root / name for name in ("ref.png", "new.png", "diff.png"))
+            raster = Image.new("RGB", (10, 10), (0, 0, 0))
+            raster.save(reference)
+            measured = run(VISUAL, "inspect", reference, "--notes", root / "notes.md")
+            self.assertEqual(measured.returncode, 0, measured.stderr)
+            self.assertEqual(json.loads(measured.stdout)["palette"], [{"hex": "#000000", "samples": 100}])
+            self.assertIn("10 × 10", (root / "notes.md").read_text(encoding="utf-8"))
+            raster.putpixel((0, 1), (0, 2, 0))
+            raster.save(candidate)
+            exact = run(VISUAL, "compare", reference, candidate, "--diff", diff)
+            self.assertEqual(exact.returncode, 1, exact.stderr)
+            self.assertEqual(json.loads(exact.stdout)["changed_percent"], 1.0)
+            with Image.open(diff) as delta:
+                self.assertNotEqual(delta.getpixel((0, 1)), delta.getpixel((1, 1)))
+            self.assertEqual(run(VISUAL, "compare", reference, candidate, "--tolerance", 2).returncode, 0)
+            self.assertEqual(run(VISUAL, "compare", reference, candidate, "--max-changed", 1).returncode, 0)
+            self.assertEqual(run(VISUAL, "compare", reference, candidate, "--diff", reference).returncode, 2)
+            Image.new("RGB", (9, 10)).save(candidate)
+            mismatch = run(VISUAL, "compare", reference, candidate)
+            self.assertEqual(mismatch.returncode, 1)
+            self.assertEqual(json.loads(mismatch.stdout)["reason"], "different dimensions")
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "video extra requires ffmpeg")
+    def test_video_timestamps_and_incomplete_extraction(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            movie = root / "states.mkv"
+            subprocess.run(
+                ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=red:s=32x20:r=2",
+                 "-t", "1", "-c:v", "ffv1", str(movie)], check=True, timeout=30,
+            )
+            output = root / "selected"
+            selected = run(VISUAL, "frames", movie, output, "--at", "0", "--at", "0.5")
+            self.assertEqual(selected.returncode, 0, selected.stderr)
+            self.assertEqual(sorted(path.name for path in output.iterdir()), ["frame-001.png", "frame-002.png"])
+            self.assertEqual((output / "frame-002.png").read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+            missing = run(VISUAL, "frames", movie, root / "incomplete", "--at", "0", "--at", "2")
+            self.assertEqual(missing.returncode, 2)
+            self.assertFalse((root / "incomplete").exists())
+
+    @unittest.skipUnless(find_spec("playwright"), "browser extra requires Playwright")
+    def test_local_and_http_capture_of_same_page(self):
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as playwright:
+            chromium = Path(playwright.chromium.executable_path)
+        if not chromium.is_file():
+            self.skipTest("Playwright Chromium is unavailable")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "index.html"
+            source.write_text(
+                '<!doctype html><style>html{background:#367}body{margin:0;width:400px}</style>'
+                '<main>Calendar</main>', encoding="utf-8",
+            )
+            def capture(target, path):
+                return run(VISUAL, "capture", target, path, "--width", 320, "--height", 240,
+                           "--ready", "main", "--browser", chromium)
+            local = capture(source, root / "local.png")
+            self.assertEqual(local.returncode, 0, local.stderr)
+            self.assertEqual(json.loads(local.stdout)["document_width_css_px"], 400)
+            with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=root)) as server:
+                thread = threading.Thread(target=server.serve_forever)
+                thread.start()
+                try:
+                    live = capture(f"http://127.0.0.1:{server.server_port}/", root / "live.png")
+                    self.assertEqual(live.returncode, 0, live.stderr)
+                finally:
+                    server.shutdown()
+                    thread.join()
+            self.assertEqual((root / "local.png").read_bytes(), (root / "live.png").read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,23 @@
+{
+  "name": "hooman",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent skills for writing, interfaces and code comments.",
+  "license": "MIT",
+  "repository": "github:hongymagic/hooman",
+  "bin": { "hooman": "./cli/hooman.mjs" },
+  "exports": {
+    "./dsh": "./cli/dsh/index.mjs",
+    "./locale/*.json": "./cli/dsh/locale/*.json",
+    "./dsh/locale/*.json": "./cli/dsh/locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "engines": { "node": ">=20" },
+  "files": ["cli/", "skills/**/*.{md,py,txt,yaml,yml,json}", "skills/**/LICENSE*", "rules/", "docs/*.md", "docs/evals/*.jsonl", "tests/fixtures/profile.html", "plugin.json", ".agents/plugins/", ".codex-plugin/", ".claude-plugin/", ".cursor-plugin/", ".kimi-plugin/", ".qoder-plugin/", ".omp-plugin/", ".cline-plugin/", "VERSION", "LICENSE", "THIRD_PARTY_NOTICES.md"],
+  "scripts": { "test": "node --test tests/installer.test.mjs" },
+  "keywords": ["agent-skills", "pi-package"],
+  "pi": { "skills": ["./skills"] },
+  "cline": { "plugins": [{ "paths": ["./.cline-plugin/plugin.js"], "capabilities": ["skills"] }] },
+  "dsh": { "bundle": { "patch": "./cli/dsh/cordis.patch.yml" } }
+}

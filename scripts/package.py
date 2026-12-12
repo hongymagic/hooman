@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate and package the writing skill and its standard-library helpers."""
+"""Validate and package the writing skill and the seven-skill Hooman plugin."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import argparse
 import ast
 import hashlib
 import json
+import posixpath
 import re
 import sys
 import tempfile
@@ -15,6 +16,39 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
+SKILLS = {
+    "hooman",
+    "hooman-accessibility",
+    "hooman-comments",
+    "hooman-mobile",
+    "hooman-ui",
+    "hooman-visual",
+    "human-writing",
+}
+RUNTIME_DIRECTORIES = (
+    "skills",
+    "cli",
+    "rules",
+    ".agents/plugins",
+    ".claude-plugin",
+    ".codex-plugin",
+    ".cline-plugin",
+    ".cursor-plugin",
+    ".kimi-plugin",
+    ".omp-plugin",
+    ".qoder-plugin",
+)
+RUNTIME_SUFFIXES = {
+    ".js",
+    ".json",
+    ".md",
+    ".mdc",
+    ".mjs",
+    ".py",
+    ".txt",
+    ".yaml",
+    ".yml",
+}
 IDENTITY_FIELDS = (
     "name",
     "version",
@@ -38,38 +72,75 @@ def read_json(relative: str) -> dict:
     return value
 
 
-def json_bytes(value: dict) -> bytes:
-    return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-
-
 def source_files() -> dict[str, bytes]:
     files = {}
-    for path in sorted((ROOT / "human-writing").rglob("*")):
-        if "__pycache__" in path.parts or path.suffix == ".pyc":
-            continue
+    for name in (
+        "LICENSE",
+        "THIRD_PARTY_NOTICES.md",
+        "VERSION",
+        "package.json",
+        "plugin.json",
+    ):
+        path = ROOT / name
         require(
-            not path.is_symlink(), f"Release source must not contain symlinks: {path}"
+            path.is_file() and not path.is_symlink(), f"Missing release file: {name}"
         )
-        if path.is_file():
+        files[name] = path.read_bytes()
+    guide = ROOT / "docs" / "installation.md"
+    require(guide.is_file() and not guide.is_symlink(), "Missing installation guide")
+    files["README.md"] = guide.read_bytes()
+    for directory in RUNTIME_DIRECTORIES:
+        folder = ROOT / directory
+        require(
+            folder.is_dir() and not folder.is_symlink(),
+            f"Missing runtime directory: {directory}",
+        )
+        for path in sorted(folder.rglob("*")):
+            if "__pycache__" in path.parts or path.suffix == ".pyc":
+                continue
             name = path.relative_to(ROOT).as_posix()
             require(
-                not path.name.startswith("."), f"Unexpected hidden runtime file: {name}"
+                not path.is_symlink(),
+                f"Release source must not contain symlinks: {name}",
             )
+            if not path.is_file():
+                continue
             require(
-                path.suffix in {".md", ".txt", ".py"} or path.name == "LICENSE",
+                not any(part.startswith(".") for part in path.relative_to(folder).parts)
+                and (
+                    path.suffix in RUNTIME_SUFFIXES or path.name.startswith("LICENSE")
+                ),
                 f"Unexpected runtime resource: {name}",
             )
+            data = path.read_bytes()
             if path.suffix == ".py":
-                ast.parse(
-                    path.read_text(encoding="utf-8"),
-                    filename=name,
-                    feature_version=(3, 12),
-                )
-            files[name] = path.read_bytes()
+                ast.parse(data.decode("utf-8"), filename=name, feature_version=(3, 12))
+            files[name] = data
     return files
 
 
-def validate(tag: str | None) -> tuple[str, dict, dict, dict[str, bytes]]:
+def validate_links(files: dict[str, bytes]) -> None:
+    for name, content in files.items():
+        if not name.endswith(".md"):
+            continue
+        for target in re.findall(r"\]\(([^\s)]+)\)", content.decode("utf-8")):
+            if "://" in target or target.startswith(("#", "mailto:")):
+                continue
+            dest = posixpath.normpath(
+                posixpath.join(posixpath.dirname(name), target.partition("#")[0])
+            )
+            require(dest in files, f"Broken archive link in {name}: {target}")
+
+
+def writing_files(files: dict[str, bytes]) -> dict[str, bytes]:
+    return {
+        name.removeprefix("skills/"): content
+        for name, content in files.items()
+        if name.startswith("skills/human-writing/")
+    }
+
+
+def validate(tag: str | None) -> tuple[str, dict[str, bytes]]:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     require(
         re.fullmatch(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)", version)
@@ -79,25 +150,52 @@ def validate(tag: str | None) -> tuple[str, dict, dict, dict[str, bytes]]:
     require(tag is None or tag == f"v{version}", f"Tag {tag!r} must match v{version}")
     codex = read_json(".codex-plugin/plugin.json")
     claude = read_json(".claude-plugin/plugin.json")
-    for manifest in (codex, claude):
+    secondary = [
+        read_json(f".{host}-plugin/plugin.json") for host in ("cursor", "kimi", "qoder")
+    ]
+    for manifest in (codex, claude, *secondary):
         require(manifest.get("name") == "hooman", "Plugin name must be hooman")
         require(
             manifest.get("version") == version, "Plugin versions must match VERSION"
         )
         require(
-            manifest.get("skills") == "./human-writing",
-            "Source must use the canonical skill",
-        )
-        require(
-            not {"hooks", "mcpServers", "apps"}.intersection(manifest),
-            "This package must not install hooks, servers or external applications",
+            manifest.get("skills") == "./skills/",
+            "Source manifests must discover skills/",
         )
     for key in IDENTITY_FIELDS:
         require(codex.get(key) == claude.get(key), f"Manifest metadata differs: {key}")
         require(bool(codex.get(key)), f"Missing manifest metadata: {key}")
+    portable = read_json("plugin.json")
+    require(portable.get("$schema") == SCHEMA, "Unexpected portable plugin schema")
+    require(
+        all(portable.get(key) == codex[key] for key in IDENTITY_FIELDS),
+        "Portable metadata differs",
+    )
+    require(
+        portable.get("extensions", {}).get("com.openai", {}).get("interface")
+        == codex["interface"],
+        "Portable plugin interface differs from Codex",
+    )
+    require(
+        claude.get("mcpServers")
+        == {
+            "hooman-contrast": {
+                "command": "node",
+                "args": ["${CLAUDE_PLUGIN_ROOT}/.claude-plugin/contrast.mjs"],
+            }
+        },
+        "Claude must start the packaged contrast helper",
+    )
+    require(
+        read_json("package.json").get("version") == version,
+        "Installer version must match VERSION",
+    )
     codex_market = read_json(".agents/plugins/marketplace.json")
     claude_market = read_json(".claude-plugin/marketplace.json")
-    for market in (codex_market, claude_market):
+    other_markets = [
+        read_json(f".{host}-plugin/marketplace.json") for host in ("cursor", "omp")
+    ]
+    for market in (codex_market, claude_market, *other_markets):
         require(market.get("name") == "hooman", "Marketplace name must be hooman")
         require(
             len(market.get("plugins", [])) == 1,
@@ -117,16 +215,48 @@ def validate(tag: str | None) -> tuple[str, dict, dict, dict[str, bytes]]:
         == {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
         "Unexpected Codex marketplace policy",
     )
-    require(
-        claude_market["plugins"][0].get("source") == "./",
-        "Claude marketplace must use the repository root",
-    )
-    require(
-        claude_market["plugins"][0].get("version") == version,
-        "Marketplace version must match VERSION",
-    )
+    for market in (claude_market, *other_markets):
+        entry = market["plugins"][0]
+        require(entry.get("source") == "./", "Marketplace must use the repository root")
+        require(
+            entry.get("version") == version, "Marketplace version must match VERSION"
+        )
 
     files = source_files()
+    shipped_skills = {
+        name.split("/")[1] for name in files if name.startswith("skills/")
+    }
+    require(
+        shipped_skills == SKILLS,
+        f"Unexpected skill inventory: {sorted(shipped_skills)}",
+    )
+    for skill in sorted(SKILLS):
+        path = f"skills/{skill}/SKILL.md"
+        require(path in files, f"Missing {path}")
+        require(
+            files.get(f"skills/{skill}/LICENSE") == files["LICENSE"],
+            f"Missing or inconsistent Hooman licence in {skill}",
+        )
+        parts = files[path].decode("utf-8").split("---\n", 2)
+        require(len(parts) == 3 and parts[0] == "", f"Unclosed frontmatter in {path}")
+        require(
+            re.search(rf"^name: {re.escape(skill)}\s*$", parts[1], re.MULTILINE)
+            is not None,
+            f"Skill name must match its directory: {path}",
+        )
+        require(
+            re.search(r"^description: .+", parts[1], re.MULTILINE) is not None,
+            f"Missing description: {path}",
+        )
+        require(bool(parts[2].strip()), f"Missing instructions: {path}")
+        if skill == "human-writing":
+            require(len(parts[2].split()) <= 1500, "Writing skill exceeds 1,500 words")
+    for entry in (
+        ".claude-plugin/contrast.mjs",
+        "skills/hooman-accessibility/scripts/contrast.py",
+    ):
+        require(bool(files.get(entry)), f"Missing contrast helper: {entry}")
+    standalone = writing_files(files)
     for name in (
         "SKILL.md",
         "README.md",
@@ -142,42 +272,15 @@ def validate(tag: str | None) -> tuple[str, dict, dict, dict[str, bytes]]:
         "prompts/cleanse.txt",
     ):
         require(
-            bool(files.get(f"human-writing/{name}")),
+            bool(standalone.get(f"human-writing/{name}")),
             f"Missing or empty skill resource: {name}",
         )
-    for name, content in files.items():
-        if name.endswith(".md"):
-            for target in re.findall(r"\]\(([^\s)]+)\)", content.decode("utf-8")):
-                if "://" not in target and not target.startswith("#"):
-                    linked = (ROOT / name).parent / target.split("#", 1)[0]
-                    require(linked.is_file(), f"Broken local link in {name}: {target}")
-    text = files["human-writing/SKILL.md"].decode("utf-8")
-    parts = text.split("---\n", 2)
-    require(
-        len(parts) == 3 and parts[0] == "", "SKILL.md needs closed YAML frontmatter"
-    )
-    require(
-        re.search(r"^name: human-writing\s*$", parts[1], re.MULTILINE) is not None,
-        "Skill name must match human-writing",
-    )
-    require(
-        re.search(r"^description: .+", parts[1], re.MULTILINE) is not None,
-        "Skill frontmatter needs a description",
-    )
-    words = len(parts[2].split())
-    require(words <= 1500, f"Core skill exceeds 1,500 words: {words}")
-    licence = (ROOT / "LICENSE").read_bytes()
-    require(bool(licence.strip()), "Missing project licence")
-    if "human-writing/LICENSE" in files:
-        require(
-            files["human-writing/LICENSE"] == licence,
-            "Root and skill project licences differ",
-        )
-    files["human-writing/LICENSE"] = licence
+    validate_links(standalone)
+    validate_links(files)
     print(
-        f"Validated metadata, version {version}, runtime resources, and core length ({words} words)."
+        f"Validated metadata, version {version}, {len(SKILLS)} skills and their runtime resources."
     )
-    return version, codex, claude, files
+    return version, files
 
 
 def write_zip(path: Path, files: dict[str, bytes]) -> None:
@@ -186,7 +289,9 @@ def write_zip(path: Path, files: dict[str, bytes]) -> None:
         for name, contents in sorted(files.items()):
             entry = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
             entry.create_system = 3
-            entry.external_attr = 0o100644 << 16
+            entry.external_attr = (
+                0o100755 if contents.startswith(b"#!/usr/bin/env node") else 0o100644
+            ) << 16
             archive.writestr(entry, contents)
     with zipfile.ZipFile(path) as archive:
         require(archive.testzip() is None, f"Corrupt archive: {path.name}")
@@ -200,30 +305,17 @@ def write_zip(path: Path, files: dict[str, bytes]) -> None:
             )
 
 
-def build(
-    output: Path, version: str, codex: dict, claude: dict, files: dict[str, bytes]
-) -> None:
+def build(output: Path, version: str, files: dict[str, bytes]) -> None:
     output.mkdir(parents=True, exist_ok=True)
     standalone = output / f"human-writing-{version}.zip"
     plugin = output / f"hooman-{version}-plugin.zip"
-    write_zip(standalone, files)
-    portable = {"$schema": SCHEMA, **{key: codex[key] for key in IDENTITY_FIELDS}}
-    portable["extensions"] = {"com.openai": {"interface": codex["interface"]}}
-    plugin_files = {f"skills/{name}": content for name, content in files.items()}
-    plugin_files.update(
-        {
-            "plugin.json": json_bytes(portable),
-            ".codex-plugin/plugin.json": json_bytes({**codex, "skills": "./skills/"}),
-            ".claude-plugin/plugin.json": json_bytes({**claude, "skills": "./skills/"}),
-            "LICENSE": files["human-writing/LICENSE"],
-        }
-    )
-    write_zip(plugin, plugin_files)
+    write_zip(standalone, writing_files(files))
+    write_zip(plugin, files)
     checksums = "".join(
         f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
         for path in (standalone, plugin)
     )
-    (output / "SHA256SUMS").write_text(checksums, encoding="ascii")
+    (output / "SHA256SUMS").write_text(checksums, encoding="ascii", newline="\n")
 
 
 def main() -> None:

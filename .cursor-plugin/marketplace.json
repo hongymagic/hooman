@@ -1,0 +1,14 @@
+{
+  "name": "hooman",
+  "owner": {
+    "name": "hongymagic"
+  },
+  "plugins": [
+    {
+      "name": "hooman",
+      "source": "./",
+      "version": "4.0.0",
+      "description": "Seven agent skills for writing, interface design, accessibility, mobile layout, visual references and code comments."
+    }
+  ]
+}

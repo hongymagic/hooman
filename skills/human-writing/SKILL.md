@@ -1,6 +1,6 @@
 ---
 name: human-writing
-description: Write, tighten or review English prose, commit messages, code comments, texts, emails, READMEs, reports, pull requests, product and interface copy. Use for plain language, humanising a draft or removing slop. Preserve the author's facts and voice.
+description: Draft, tighten or review English prose, messages, documentation and interface copy while preserving the author's facts and voice.
 license: MIT
 metadata:
   author: hongymagic
@@ -130,7 +130,8 @@ the user and left open. Neutral prose stays neutral.
 
 Code, commands, identifiers, frontmatter, link targets, structured data and
 literal quotations stay as written unless the user asked to change them. A
-comment-only edit changes the requested prose. Read the surrounding code,
+comment-only edit in the full suite uses `hooman-comments`. When working
+with the standalone writing skill, read the surrounding code,
 preserve tool directives and check the diff for changes outside the comments.
 Run prose checks on the comment text. A pattern inside a quotation is
 reported and left alone.

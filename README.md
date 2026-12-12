@@ -1,217 +1,125 @@
 # Hooman
 
-Hooman is an agent skill for writing, editing and reviewing English prose in a
-plain style. It holds instructions for a language model, six reference files
-and three Python scripts.
+Hooman is a plugin for agents that build and review interfaces, write English
+prose and maintain code comments. Its seven skills can be used together or
+installed individually.
 
-The skill is named `human-writing`. It has the model list the facts, take the
-established form for the kind of document, and write one fact to a sentence
-under headings that are labels. The standard is technical and business writing
-from before language models. The thresholds are set against 703 human
-documents: 600 from a published parallel corpus and 103 pinned to commits from
-before November 2022, 38 of those from before 2020.
+## Skills
 
-| Script | Function |
+| Skill | Use it for |
 | --- | --- |
-| `check.py` | Reports phrasing, headings and paragraphs that depart from the standard, by line and column |
-| `compare.py` | Lists the numbers, dates, links, code, quotations and names an edit changed, or a draft added to its facts |
-| `cleanse.py` | Sends a draft to a model of another family through a Codex or Claude CLI |
+| [hooman](skills/hooman/SKILL.md) | A build or review spanning several of the areas below |
+| [human-writing](skills/human-writing/SKILL.md) | Prose, product claims, interface strings and edits that must preserve facts |
+| [hooman-ui](skills/hooman-ui/SKILL.md) | Component choice, visual hierarchy, interaction states and design direction |
+| [hooman-accessibility](skills/hooman-accessibility/SKILL.md) | Keyboard operation, accessible names, focus and colour contrast |
+| [hooman-mobile](skills/hooman-mobile/SKILL.md) | Reflow, touch, zoom, virtual keyboards and orientation changes |
+| [hooman-visual](skills/hooman-visual/SKILL.md) | Visual references, viewport measurements, design notes and render comparisons |
+| [hooman-comments](skills/hooman-comments/SKILL.md) | Comments and docstrings, including caller contracts and tool directives |
 
-## Requirements
-
-Python 3.12 or newer. The scripts have no third-party dependencies. `check.py`
-and `compare.py` make no network calls. `cleanse.py` is optional and needs a
-Codex or Claude CLI that is installed and signed in.
+For a single job, name the specialist directly. For a mixed review, give
+`hooman` a user task such as “Check that I can finish signing up on a phone
+using the keyboard.” The review should identify the affected step, the
+observed behaviour and any checks the reviewer could not run.
 
 ## Installation
 
-Install the skill or the plugin on a host, not both.
-[Releases](https://github.com/hongymagic/hooman/releases) hold versioned ZIPs
-and checksums. To build the archives from a checkout:
+Hooman 4.0.0 includes the seven-skill plugin, the standalone writing skill
+and SHA-256 checksums for both ZIPs. [Download Hooman 4.0.0](https://github.com/hongymagic/hooman/releases/tag/v4.0.0)
+
+To install the published plugin in Codex or Claude Code, use the commands
+for that host. The marketplace reads the default branch. For an exact
+release, download the versioned ZIP and verify its checksum.
 
 ```sh
-python3 scripts/package.py
-```
-
-For version 3.2.0 this creates `dist/human-writing-3.2.0.zip`,
-`dist/hooman-3.2.0-plugin.zip` and `dist/SHA256SUMS`.
-
-### Codex
-
-```sh
+# Codex
 codex plugin marketplace add hongymagic/hooman
 codex plugin add hooman@hooman
-```
 
-For a standalone skill, extract the skill ZIP into `~/.agents/skills/` or the
-project's `.agents/skills/`, giving `.../skills/human-writing/SKILL.md`. Invoke
-it as `$human-writing`. See the
-[Codex skill documentation](https://learn.chatgpt.com/docs/build-skills).
-
-### Claude Code
-
-```sh
+# Claude Code
 claude plugin marketplace add hongymagic/hooman
 claude plugin install hooman@hooman
 ```
 
-Invoke it as `/hooman:human-writing`. To load a checkout for one session:
+From the checkout, install selected skills into a project with Node.js:
+
+```sh
+node cli/hooman.mjs install --host codex --project /path/to/project --skill hooman-ui
+```
+
+Claude Code can load the suite for one session from the repository root:
 
 ```sh
 claude --plugin-dir .
 ```
 
-See the [Claude plugin documentation](https://code.claude.com/docs/en/plugins).
-
-### ChatGPT and Claude
-
-Where a workspace allows custom skill uploads, upload the standalone skill ZIP.
-Upload and script execution depend on the host; see
-[ChatGPT Skills](https://help.openai.com/en/articles/20001066) and
-[Claude Skills](https://support.claude.com/en/articles/12512180-use-skills-in-claude).
-The plugin ZIP is a separate distribution with portable, Codex and Claude
-manifests.
-
-## Usage
-
-### Skill
-
-Name the skill and the job in a request:
-
-- “Use human-writing to edit this draft. Keep my tone.”
-- “Tighten this commit message. Keep the reason for the change.”
-- “Draft a status update from these facts.”
-- “Review this ADR without rewriting it.”
-- “Write the labels and empty states for this page.”
-
-Supply the reader, the purpose and a writing sample where there is one. The
-skill returns finished text. On request it returns copy only, or findings with
-the document unchanged.
-
-| File | Content |
-| --- | --- |
-| [SKILL.md](human-writing/SKILL.md) | The standard and the procedure |
-| [forms.md](human-writing/references/forms.md) | Section labels for a README, a reference page, a memo, a report and nine other kinds of document |
-| [exemplars.md](human-writing/references/exemplars.md) | Passages of human writing from 1863 to 2021, read before drafting |
-| [patterns.md](human-writing/references/patterns.md) | Each checker finding, its fix and when to keep the passage |
-| [fidelity.md](human-writing/references/fidelity.md) | The comparison and what it cannot see |
-| [checker.md](human-writing/references/checker.md) | Rule IDs, thresholds, output and exit statuses |
-| [second-pass.md](human-writing/references/second-pass.md) | The edit by a second model family |
-
-### Checker
+Build a standalone writing ZIP and the full plugin ZIP with Python 3.12 or
+newer. Both have checksums in `dist/SHA256SUMS`.
 
 ```sh
-python3 human-writing/scripts/check.py --text "It is worth noting that the export runs."
+python3 scripts/package.py
 ```
 
-```text
-<text>: needs editing; 8 words; 1 blocking, 0 to review
-  1:1 [staging.announcement] error: It is worth noting
-    Cut the announcement and keep the information.
-  English patterns only. A pass means no blocking pattern matched; it does not verify facts, quality or authorship.
-```
+The [installation guide](docs/installation.md) covers host profiles, scope,
+updates, removal and instruction files. For a host that accepts standalone
+skill uploads, use the writing ZIP for writing alone.
 
-The command exits 1. With the phrase removed it prints `pass` and exits 0.
+## Writing tools
 
-A page with headings that pitch, shown without the advice line under each
-finding and the closing line:
-
-```text
-page.md: needs editing; 22 words; 1 blocking, 5 to review
-  3:1 [pitch.headings] error: 3 of 4 headings address or sell to the reader
-  3:4 [pitch.heading] review: Try it with your team
-  5:9 [pitch.benefit] review: helps you
-  5:35 [pitch.benefit] review: with confidence
-  7:4 [pitch.heading] review: Why Harbour
-  9:4 [pitch.heading] review: Get a quote
-```
-
-Files, JSON output and interface strings:
+The checker reports phrasing and structure. The comparison reports changed
+figures, names, links, quotations and other details that need checking. Both
+work locally with the Python standard library. The optional second-model
+editor uses an installed, signed-in Codex or Claude CLI.
 
 ```sh
-python3 human-writing/scripts/check.py README.md docs/*.md
-python3 human-writing/scripts/check.py README.md --json
-python3 human-writing/scripts/check.py strings.txt --profile interface
+python3 skills/human-writing/scripts/check.py README.md
+python3 skills/human-writing/scripts/check.py strings.txt --profile interface
+python3 skills/human-writing/scripts/compare.py draft.md revised.md
+python3 skills/human-writing/scripts/compare.py facts.txt draft.md --brief
+python3 skills/human-writing/scripts/cleanse.py draft.md --writer openai --prompt-only
 ```
 
-An `error` finding fails the check. A `review` finding does not, unless
-`--strict` is given. No single word is an error: empty phrases, chat leftovers
-and accumulations are. The checker reads Markdown, HTML and plain text and
-skips code and block quotations.
+A checker pass means the text has no blocking finding. Factual accuracy,
+preservation of meaning and the author's voice still need a reading. The
+existing `human-writing/scripts/` commands also work from a source checkout.
+See the [checker](skills/human-writing/references/checker.md),
+[comparison](skills/human-writing/references/fidelity.md) and
+[second-model guide](skills/human-writing/references/second-pass.md).
 
-### Comparison
+## Interface tools
+
+Check a text and background colour from the command line. A contrast result
+applies to the supplied pair and text size. Test the rendered interface for
+keyboard access, usable names and focus.
 
 ```sh
-python3 human-writing/scripts/compare.py draft.md revised.md
+python3 skills/hooman-accessibility/scripts/contrast.py '#202124' '#ffffff' --context text
+python3 skills/hooman-visual/scripts/visual.py --help
 ```
 
-```text
-revised.md against the original: check before use; 1 blocking, 2 to review
-  numbers   error: dropped: 1,900; added: 1,800
-  names     review: dropped: Security
-  modality  review: if 1 to 0, may 1 to 0, will 0 to 1
-  Token comparison only. It cannot show that the meaning survived; read both versions.
-```
+The contrast helper also accepts stdio MCP requests. The visual helper uses
+Pillow for raster measurements, Playwright with Chromium for browser captures,
+and ffmpeg for recording frames. The visual skill lists the inputs and
+prerequisites for each operation.
 
-The edit changed a figure, dropped the approver and turned a possibility into a
-commitment. With `--brief`, the first file is a list of supplied facts and the
-report shows what the draft added to it.
+## Evidence and verification
 
-The comparison reads `5 business days` and `2026-03-04` as whole values.
-Changing the duration to `5 weeks` or swapping the month and day blocks the
-edit. Changing `fewer than 10` to `more than 10` asks for review.
-
-### Second-model edit
-
-```sh
-python3 human-writing/scripts/cleanse.py README.md --writer openai --output revised.md
-```
-
-`--writer` names the family that wrote the draft: `openai`, `anthropic`,
-`google` or `other`. The helper sends an OpenAI draft to Claude, an Anthropic
-draft to Codex and any other to the first installed CLI, Codex before Claude.
-It refuses to send a draft to its own family. It validates the reply, checks it,
-compares it with the source and writes a new file. It does not overwrite the
-source or an existing output. Model calls are subject to the provider's data
-handling and charges. `--prompt-only` prints the brief without calling a model.
-
-## Limits
-
-- Hooman is an editing aid. It does not detect who wrote a text, and it is not
-  a tool for getting text past an AI detector or a disclosure rule.
-- A pass means no blocking pattern matched. It does not verify a fact, measure
-  quality or establish authorship.
-- The rules are English only.
-- The particulars count is a proxy: it sees digits, names, code, links and
-  quotations, and it misses a definition written in lower case.
-- The comparison works on tokens. It does not see a change of scope, cause or
-  certainty that keeps the same words.
-- The thresholds come from 703 human documents and 668 model documents. The
-  [validation notes](docs/validation.md) give the rates and what the corpora
-  do not cover.
-
-## Evidence
-
-The [evidence summary](docs/evidence.md) lists the studies and conventions the
-design rests on. To repeat the measurements:
-
-```sh
-python3 scripts/calibrate.py fetch
-python3 scripts/calibrate.py measure --rules
-```
-
-## Verification
+The [harness research](docs/harness-research.md) records the Anthropic and
+OpenAI findings, the seven-area upstream comparison and the routing cases.
+The [writing evidence](docs/evidence.md) and [validation notes](docs/validation.md)
+record the corpora, measured effects and limitations of the writing tools.
 
 ```sh
 python3 scripts/verify.py
+python3 scripts/evaluate_routing.py prompts
 ```
 
-The command runs the regression tests and paired fidelity cases, checks this
-repository's prose and validates both archives. CI runs it on Linux, macOS and Windows.
-The tests make no model calls and no network calls.
-[docs/releases.md](docs/releases.md) covers releases.
+The [release guide](docs/releases.md) describes the archive checks and
+publication process.
 
 ## Credits
+
+The seven skill areas follow Miqdad Badjuber’s anti-slop plugin.
+[Upstream source and licence](THIRD_PARTY_NOTICES.md)
 
 The 2.0 rule catalogue followed a study of three MIT-licensed skills:
 [blader/humanizer](https://github.com/blader/humanizer),
@@ -227,7 +135,7 @@ and Simon Willison's
 Calibration uses the
 [HAP-E corpus](https://huggingface.co/datasets/browndw/human-ai-parallel-corpus)
 by Reinhart and colleagues. The exemplars are credited in
-[exemplars.md](human-writing/references/exemplars.md).
+[exemplars.md](skills/human-writing/references/exemplars.md).
 
 ## Licence
 

@@ -1,0 +1,61 @@
+---
+name: hooman
+description: Coordinate a Hooman build or review that spans interface design, copy, accessibility, mobile layout, visual references or code comments. Use individual specialists for a single-domain request.
+license: MIT
+---
+
+# Hooman
+
+Start with the task a person should be able to finish. For an existing
+product, inspect the nearest working screen, the product vocabulary and the
+applicable project instructions. Take visual direction from the brief, a
+design system or a supplied `DESIGN.md`. When those leave a consequential
+choice open, describe the assumption or ask the owner.
+
+## Select the work
+
+| The request concerns | Skill |
+| --- | --- |
+| English prose, product claims, interface strings, or an edit that must keep its facts | `human-writing` |
+| Visual hierarchy, components, interaction states or product identity | `hooman-ui` |
+| Keyboard operation, semantics, accessible names, focus or contrast | `hooman-accessibility` |
+| Reflow, zoom, touch, virtual keyboards or narrow viewports | `hooman-mobile` |
+| Measurements or comparisons from screenshots, recordings or a live reference | `hooman-visual` |
+| Comments and docstrings inside source files | `hooman-comments` |
+
+Read the matching installed skill when its part of the request begins. A
+single specialist can handle a whole job. For a layout review on a phone,
+start with mobile. Add accessibility when a finding depends on keyboard or
+assistive technology. Pure backend and test-infrastructure work usually
+needs the repository's own engineering guidance. With a partial install,
+identify any missing specialist only if it affects the requested work.
+
+## Build or review
+
+For a build, name the outcome and how to observe it before changing the
+work. Design choices should serve a particular reader or action. Use the
+product's actual content to choose the layout. A badge can communicate a
+real status. A decorative badge above a heading can usually be removed.
+Keep customer counts, testimonials, prices and benefits traceable to their
+source. Use a sample value only where the brief calls for sample data.
+
+For a review, leave the artefact intact. Give the strongest finding first
+with its location, the action affected and the evidence. A control labelled
+`Save` needs more than a screenshot showing the button. Try the action,
+reopen the item and check whether the change persisted. Use an appropriate
+fixture or local environment for actions that change state.
+
+## Verification
+
+Choose checks that can distinguish success from a plausible failure. For
+a menu repair, open it from the keyboard, select an item, close it and
+inspect focus. For a copy edit, compare the output with the source. For
+a visual comparison, name the viewport and the state in both captures.
+Report a failed or unavailable check alongside the claim it affects.
+
+A narrow change needs only its result and supporting observation. For a
+multi-part build, keep a short account of the flow, checks run, remaining
+failures and decisions the owner needs to make. If work crosses sessions,
+leave the next reviewer the artefact location, the acceptance condition and
+the last observed result. Where an independent reviewer is available and
+judgement matters, give them the brief and finished artefact to assess.

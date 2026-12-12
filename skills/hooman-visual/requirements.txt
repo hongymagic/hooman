@@ -1,0 +1,4 @@
+# Optional image inspection and comparison
+Pillow>=10
+# Optional browser capture. Install Chromium separately with playwright install chromium.
+playwright>=1.45

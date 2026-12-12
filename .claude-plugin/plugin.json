@@ -1,7 +1,7 @@
 {
   "name": "hooman",
-  "version": "3.2.0",
-  "description": "An agent skill for writing, editing and reviewing English prose in a plain style, with a checker and a fidelity comparison.",
+  "version": "4.0.0",
+  "description": "Seven agent skills for writing and reviewing copy, interfaces, accessibility, responsive layouts, visual references and code comments.",
   "author": {
     "name": "hongymagic",
     "url": "https://github.com/hongymagic"
@@ -10,10 +10,21 @@
   "repository": "https://github.com/hongymagic/hooman",
   "license": "MIT",
   "keywords": [
+    "agent-skills",
     "writing",
-    "editing",
-    "human-writing",
-    "prose-linting"
+    "interface-design",
+    "accessibility",
+    "responsive-design",
+    "visual-testing",
+    "code-comments"
   ],
-  "skills": "./human-writing"
+  "skills": "./skills/",
+  "mcpServers": {
+    "hooman-contrast": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/.claude-plugin/contrast.mjs"
+      ]
+    }
+  }
 }

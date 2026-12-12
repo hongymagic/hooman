@@ -1,7 +1,7 @@
 {
   "name": "hooman",
-  "version": "3.2.0",
-  "description": "An agent skill for writing, editing and reviewing English prose in a plain style, with a checker and a fidelity comparison.",
+  "version": "4.0.0",
+  "description": "Seven agent skills for writing and reviewing copy, interfaces, accessibility, responsive layouts, visual references and code comments.",
   "author": {
     "name": "hongymagic",
     "url": "https://github.com/hongymagic"
@@ -10,16 +10,19 @@
   "repository": "https://github.com/hongymagic/hooman",
   "license": "MIT",
   "keywords": [
+    "agent-skills",
     "writing",
-    "editing",
-    "human-writing",
-    "prose-linting"
+    "interface-design",
+    "accessibility",
+    "responsive-design",
+    "visual-testing",
+    "code-comments"
   ],
-  "skills": "./human-writing",
+  "skills": "./skills/",
   "interface": {
     "displayName": "Hooman",
-    "shortDescription": "Plain-style writing, editing and review",
-    "longDescription": "Writes, edits and reviews English prose in a plain style: facts first, an established document form and label headings. Includes a local checker, a comparison of an edit with its source and an optional editing helper that uses a second model.",
+    "shortDescription": "Writing, interface design and review",
+    "longDescription": "Seven agent skills for writing and reviewing copy, interfaces, accessibility, responsive layouts, visual references and code comments.",
     "developerName": "hongymagic",
     "category": "Productivity",
     "capabilities": [
@@ -28,9 +31,9 @@
     ],
     "websiteURL": "https://github.com/hongymagic/hooman",
     "defaultPrompt": [
-      "Use human-writing to edit this draft.",
-      "Use human-writing to draft an update from these facts.",
-      "Use human-writing to review this prose without rewriting."
+      "Use Hooman to review this interface before release.",
+      "Use human-writing to tighten this draft and preserve its facts.",
+      "Use hooman-accessibility to check this form."
     ]
   }
 }

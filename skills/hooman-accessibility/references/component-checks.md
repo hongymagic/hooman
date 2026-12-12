@@ -1,0 +1,21 @@
+# Component checks
+
+| Component | Try this | Expected evidence |
+| --- | --- | --- |
+| Link or button | Reach it with Tab and activate it with its native keys. Inspect its role and accessible name. | The name identifies the target or action in context. Activation produces the same result as a pointer. |
+| Form field | Inspect its label, enter an invalid value, submit and correct it. | The field has a persistent accessible name. The error identifies the field and explains the correction. |
+| Dialog | Open it with the keyboard, traverse the controls in both directions and dismiss it. | The dialog has a name. Focus enters it, remains inside while modal and returns to an appropriate control. |
+| Tabs | Try the arrow keys and Tab with the tablist focused. | Selection, focus and the displayed panel follow the component's activation model. |
+| Async update | Trigger a save, failure and retry. Listen to the result. | Assistive technology can perceive the outcome without focus jumping on every update. |
+| Drag interaction | Complete the action with a keyboard and with single-pointer clicks or taps. | An alternative is available wherever dragging is optional for the task. |
+| Focus indicator | Follow focus across a sticky toolbar, a scroll region and a modal. | The active item is visible and distinguishable. |
+| Icon, image or chart | Inspect its role, name and text alternative. Hide a decorative icon from the accessibility tree. | Information and actions remain understandable, including states distinguished by colour. |
+
+Prefer the native element that already supports the action. For a custom
+widget, test the actual keyboard interaction and accessibility tree against
+the pattern used in the product. [ARIA Authoring Practices patterns](https://www.w3.org/WAI/ARIA/apg/patterns/)
+
+The review categories draw on Miqdad Badjuber's anti-slop accessibility skill
+and its web-quality references adapted from Addy Osmani. Examples here are
+written for Hooman.
+[Upstream accessibility skill](https://github.com/miqdadbadjuber/anti-slop/tree/aff9f88931fd0b168d4d350e6a94c17cd9682c7e/skills/antislop-human)

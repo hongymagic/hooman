@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Emit blind skill-selection cases or score a saved first-choice answer per case."""
+
+import argparse
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CASES = Path(__file__).with_name("routing-cases.json")
+
+
+def description(skill: Path) -> str:
+    header = skill.read_text(encoding="utf-8").split("---\n", 2)[1]
+    for line in header.splitlines():
+        if line.startswith("description: "):
+            return line.removeprefix("description: ").strip().strip('"')
+    raise ValueError(f"Missing skill description in {skill}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("prompts", help="Print only the skill catalogue and requests")
+    commands.add_parser("score", help="Score a JSON object by case ID").add_argument("answers", type=Path)
+    args = parser.parse_args()
+    cases = json.loads(CASES.read_text(encoding="utf-8"))
+    if args.command == "prompts":
+        skills = sorted((ROOT / "skills").glob("*/SKILL.md"))
+        print("Choose the first skill for each request using only the catalogue below.")
+        print("Use null where no specialist or suite workflow is needed.")
+        print("Return a JSON object mapping each case ID to one skill name or null.")
+        for skill in skills:
+            print(f"{skill.parent.name}: {description(skill)}")
+        for case in cases:
+            print(f"{case['id']}. {case['request']}")
+        return 0
+
+    answers = json.loads(args.answers.read_text(encoding="utf-8"))
+    if not isinstance(answers, dict) or set(answers) != {case["id"] for case in cases}:
+        parser.error("answers must be an object with one entry for every case ID")
+    missed = []
+    for case in cases:
+        actual = answers[case["id"]]
+        if actual != case["first"]:
+            missed.append(case["id"])
+            print(f"{case['id']}: expected {case['first']!r}, received {actual!r}")
+    print(f"First skill: {len(cases) - len(missed)}/{len(cases)}")
+    return int(bool(missed))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

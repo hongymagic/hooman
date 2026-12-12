@@ -49,7 +49,7 @@ def main() -> int:
     parser.add_argument(
         "--compare-script",
         type=Path,
-        default=SCRIPTS.parent / "human-writing" / "scripts" / "compare.py",
+        default=SCRIPTS.parent / "skills" / "human-writing" / "scripts" / "compare.py",
         help="comparison CLI to evaluate (defaults to this checkout)",
     )
     args = parser.parse_args()

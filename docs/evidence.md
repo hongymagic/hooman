@@ -122,7 +122,7 @@ target is the human range, and the checker reports a low share, never a high
 one.
 
 **Fixed forms rest on convention.** The section labels in
-[forms.md](../human-writing/references/forms.md) are quoted from their sources.
+[forms.md](../skills/human-writing/references/forms.md) are quoted from their sources.
 No controlled study was found showing that a manual page, a decision record or
 an inverted pyramid helps readers; the nearest evidence is for structured
 abstracts. The forms are defaults that a house template or an author's

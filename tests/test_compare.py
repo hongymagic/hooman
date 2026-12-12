@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS = ROOT / "human-writing" / "scripts"
+SCRIPTS = ROOT / "skills" / "human-writing" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from compare import compare  # noqa: E402 - load standalone bundle
 

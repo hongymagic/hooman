@@ -4,14 +4,14 @@
     "name": "hongymagic"
   },
   "metadata": {
-    "description": "A plain-style writing skill with a local checker and a fidelity comparison."
+    "description": "Seven agent skills for writing and reviewing copy, interfaces, accessibility, responsive layouts, visual references and code comments."
   },
   "plugins": [
     {
       "name": "hooman",
       "source": "./",
-      "version": "3.2.0",
-      "description": "Writes, edits and reviews English prose in a plain style and checks that an edit kept its facts.",
+      "version": "4.0.0",
+      "description": "Seven agent skills for writing and reviewing copy, interfaces, accessibility, responsive layouts, visual references and code comments.",
       "category": "productivity"
     }
   ]

@@ -1,0 +1,18 @@
+{
+  "name": "hooman",
+  "version": "4.0.0",
+  "description": "Seven agent skills for writing, interface design, accessibility, mobile layout, visual references and code comments.",
+  "author": {
+    "name": "hongymagic"
+  },
+  "homepage": "https://github.com/hongymagic/hooman",
+  "repository": "https://github.com/hongymagic/hooman",
+  "license": "MIT",
+  "skills": "./skills/",
+  "systemPromptPath": "./rules/hooman.md",
+  "interface": {
+    "displayName": "Hooman",
+    "shortDescription": "Writing and interface skills",
+    "developerName": "hongymagic"
+  }
+}

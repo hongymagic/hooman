@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parent.parent / "human-writing" / "scripts"
+SCRIPTS = Path(__file__).resolve().parent.parent / "skills" / "human-writing" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from compare import compare  # noqa: E402
 

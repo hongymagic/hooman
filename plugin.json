@@ -1,0 +1,43 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hooman",
+  "version": "4.0.0",
+  "description": "Seven agent skills for writing and reviewing copy, interfaces, accessibility, responsive layouts, visual references and code comments.",
+  "author": {
+    "name": "hongymagic",
+    "url": "https://github.com/hongymagic"
+  },
+  "homepage": "https://github.com/hongymagic/hooman",
+  "repository": "https://github.com/hongymagic/hooman",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "writing",
+    "interface-design",
+    "accessibility",
+    "responsive-design",
+    "visual-testing",
+    "code-comments"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Hooman",
+        "shortDescription": "Writing, interface design and review",
+        "longDescription": "Seven agent skills for writing and reviewing copy, interfaces, accessibility, responsive layouts, visual references and code comments.",
+        "developerName": "hongymagic",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://github.com/hongymagic/hooman",
+        "defaultPrompt": [
+          "Use Hooman to review this interface before release.",
+          "Use human-writing to tighten this draft and preserve its facts.",
+          "Use hooman-accessibility to check this form."
+        ]
+      }
+    }
+  }
+}

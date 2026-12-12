@@ -20,7 +20,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "human-writing" / "scripts"))
+sys.path.insert(0, str(ROOT / "skills" / "human-writing" / "scripts"))
 from check import audit  # noqa: E402 - load the checker being measured
 
 MANIFEST = Path(__file__).with_name("calibration-corpus.json")

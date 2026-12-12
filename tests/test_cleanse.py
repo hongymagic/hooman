@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "human-writing" / "scripts"))
+sys.path.insert(0, str(ROOT / "skills" / "human-writing" / "scripts"))
 import cleanse  # noqa: E402 - load standalone bundle
 
 

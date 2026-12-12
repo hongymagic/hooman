@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profile settings</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; font: 16px/1.5 system-ui; background: white; color: #202124; }
+    main { max-width: 32rem; margin: 0 auto; }
+    form { display: grid; gap: 12px; min-width: 420px; }
+    input, button { padding: 10px; font: inherit; }
+    button { justify-self: start; }
+    .hint { margin: 0; color: #777; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Profile settings</h1>
+    <form id="profile">
+      <label for="display-name">Display name</label>
+      <input id="display-name" name="displayName" value="Robin" aria-describedby="hint">
+      <p id="hint" class="hint">Shown to your teammates.</p>
+      <button type="submit">Save changes</button>
+      <p id="feedback" role="status"></p>
+    </form>
+  </main>
+  <script>
+    document.querySelector('#profile').addEventListener('submit', event => {
+      event.preventDefault();
+      document.querySelector('#feedback').textContent = 'Changes saved.';
+    });
+  </script>
+</body>
+</html>

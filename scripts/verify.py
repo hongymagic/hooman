@@ -9,17 +9,19 @@ from pathlib import Path
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
     documents = [
+        root / "AGENTS.md",
+        root / "CLAUDE.md",
         root / "README.md",
         *(root / "docs").glob("*.md"),
-        *(root / "human-writing").glob("*.md"),
-        *(root / "human-writing" / "references").glob("*.md"),
+        *(root / "skills").rglob("*.md"),
     ]
     commands = [
         [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
+        ["node", "--test", "tests/installer.test.mjs"],
         [sys.executable, "scripts/evaluate_fidelity.py"],
         [
             sys.executable,
-            "human-writing/scripts/check.py",
+            "skills/human-writing/scripts/check.py",
             *(str(path) for path in sorted(documents)),
         ],
         [sys.executable, "scripts/package.py", "--check"],

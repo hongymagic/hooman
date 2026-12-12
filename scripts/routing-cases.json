@@ -1,0 +1,14 @@
+[
+  {"id":"a","request":"Review the entire sign-up flow before launch. Check the wording, the layout on a phone and whether I can finish with the keyboard.","first":"hooman"},
+  {"id":"b","request":"Tighten this outage notice. Keep both deadlines and the support email exactly as written.","first":"human-writing"},
+  {"id":"c","request":"The Save button blends into the account settings. Rework the hierarchy using our existing components and design tokens.","first":"hooman-ui"},
+  {"id":"d","request":"Focus disappears when the settings dialog closes. Review the keyboard behaviour and the accessible name of its close control.","first":"hooman-accessibility"},
+  {"id":"e","request":"On a narrow phone the order total runs off the screen. Reproduce it with a long currency value and check landscape too.","first":"hooman-mobile"},
+  {"id":"f","request":"Measure the layout of our attached checkout screenshot and compare it with the replacement at the same viewport.","first":"hooman-visual"},
+  {"id":"g","request":"Trim the comments above the retry loop. Keep the workaround reason and the type checker directive.","first":"hooman-comments"},
+  {"id":"h","request":"Add an index for the invoice lookup. Run the database migration test.","first":null},
+  {"id":"i","request":"Write a reply to this pull request comment explaining why we kept the timeout.","first":"human-writing"},
+  {"id":"j","request":"We call the server process 'mobile'. Its nightly export drops records. Find the backend bug.","first":null},
+  {"id":"k","request":"Choose the accessible text colour for these two background colours and report their contrast ratios.","first":"hooman-accessibility"},
+  {"id":"l","request":"Turn the supplied recording of our app into design notes. Identify which states you could actually observe.","first":"hooman-visual"}
+]
