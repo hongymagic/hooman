@@ -119,7 +119,13 @@ A changelog, from [Keep a Changelog](https://keepachangelog.com/en/1.1.0/):
 `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`, under a
 heading for each version and its date.
 
-A code comment explains a constraint the code cannot show.
+A code comment can record a reason, a caller's obligation or a condition for
+removing a workaround. Read it beside the code it describes. Above a retry
+loop, `Retry the request` repeats the code. `The server can close an idle
+connection before the first write` explains the retry. Keep that reason
+when the source gives it. If the reason is unknown, leave the gap open.
+Preserve API documentation that callers rely on, licence notices and
+comments read by tools, including lint suppressions and compiler directives.
 
 ## Research report
 
@@ -143,6 +149,11 @@ their content: `Features`, `Platforms`, `Security`, `Pricing`. Add no
 statistic, customer, guarantee, tier or time saving the brief lacks; check the
 draft against the brief with `compare.py --brief`.
 
+Match each claim to what the source measured. A count of trial accounts
+supports a claim about accounts. It takes separate evidence to call them
+paying customers or to say they recommend the product. When editing someone
+else's claim, flag the missing evidence before changing its meaning.
+
 When the brief asks for promotional copy, the same facts apply and the
 headings may sell. Run the checker with an allowance that says so:
 `--allow "pitch.headings=Landing page"`.
@@ -162,6 +173,12 @@ string is read mid-task, beside the control or figure it describes.
 - An error message says what happened and what to do next. An empty state says
   what will appear and how to make it appear. A button names its action with
   the verb used elsewhere.
+- Read a link or button as a choice. If `Learn more` opens the refund policy,
+  `Refund policy` names the destination. Keep `Continue` for the next step
+  of a form when the context makes it clear. If the destination or effect is
+  unknown, flag the gap to the author. For links, check what context is
+  available when navigating with a screen reader.
+  [W3C guidance on link purpose](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html)
 
 Read each string beside a neighbouring screen and in the rendered page with
 real data, including zero, one and a long name. `check.py --profile interface`

@@ -11,6 +11,28 @@ under [Plain style](#plain-style-21-november-2026). The test suite lives in
 python3 scripts/verify.py
 ```
 
+## Editorial checks, 11 December 2026
+
+The prose calibration produced the same per-rule counts and blocking rates
+as 3.1.0 across 703 human documents and 600 model continuations. None of the
+new endorsement or verb phrases occurred in those texts. The checker tests
+exercise examples of each phrase alongside cases that should pass.
+
+We also checked 355 of the 421 English message strings in Mastodon 3.0.1,
+one at a time with the interface profile. The sample excluded messages with
+braces, angle brackets or line breaks. Both runs flagged `Oops!` as filler.
+The new rule added one advisory, for a `Learn more` link on a direct-message
+warning. The link opens the terms page. Both versions accepted the two
+`Next` labels. This sample measures the frequency of advisories in one
+product. [Message strings](https://github.com/mastodon/mastodon/blob/c4118ba71ba31e408c02d289e111326ccc6f6aa2/app/javascript/mastodon/locales/en.json),
+[warning and link](https://github.com/mastodon/mastodon/blob/c4118ba71ba31e408c02d289e111326ccc6f6aa2/app/javascript/mastodon/features/compose/containers/warning_container.js#L28)
+
+In a separate trial, an agent used the revised skill to draft a reports card
+and edit Python comments. The card attributed the downloads to trial
+workspaces and named the archive in its link. The comment edit kept the
+licence, type directive, retry condition and executable lines. It removed a
+comment that repeated the return statement.
+
 ## Concision trials, 8 December 2026
 
 Eight development requests and eight held-out requests covered commit

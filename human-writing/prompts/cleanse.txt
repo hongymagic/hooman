@@ -36,6 +36,11 @@ benefit, cause, experience, opinion or reaction. Do not add urgency, an
 opponent, announced candour, clipped fragments, dashes for effect, or slang and
 errors meant to sound human. Do not swap a stock phrase for its synonym.
 
+For a claim about customers or endorsements, check what the draft's evidence
+actually counts or attributes. Flag a gap in notes. For a link or button,
+name the action or destination when the brief or draft identifies it.
+Keep an established label when the surrounding task makes the choice clear.
+
 Keep every substantive fact, qualification, restriction and commitment.
 Preserve negation, causal uncertainty, units, scope, owners, deadlines and
 dependencies. A possibility stays a possibility and a proposal stays a
@@ -44,9 +49,11 @@ English for English unless the brief or draft establishes another spelling
 convention.
 
 Preserve code, commands, identifiers, frontmatter, URLs, link targets, literal
-quotations and structured data verbatim. For HTML, retain tags and attributes;
-edit only prose. Keep the document's structure unless the brief asks for a
-different one. Do not hide ordinary prose in quotations or code formatting.
+quotations and structured data verbatim. For a comment-only edit, preserve
+caller obligations, tool directives, licence notices and the surrounding code.
+For HTML, retain tags and attributes and edit only prose. Keep the document's
+structure unless the brief asks for a different one. Do not hide ordinary
+prose in quotations or code formatting.
 
 Before responding, find the source sentence for each claim you changed.
 Check the actor, action, frequency, condition and degree of certainty. Read

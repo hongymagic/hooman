@@ -117,8 +117,8 @@ fact. Keep a closing line that adds a next step, a date or a decision.
 
 ## Wordy phrases
 
-`brevity.wordy` marks phrases with a short equivalent. Preserve what the
-phrase says about cause, conditions or timing.
+`brevity.wordy` marks phrases with a short equivalent. Preserve the actor,
+tense, cause, conditions and timing.
 
 | Phrase | Possible edit |
 | --- | --- |
@@ -126,8 +126,12 @@ phrase says about cause, conditions or timing.
 | `in the event that` | `if` |
 | `at this point in time` | `now` |
 | `on a weekly basis` | `weekly` |
+| `conducted an analysis of the samples` | `analysed the samples` |
+| `will carry out an evaluation of the plan` | `will evaluate the plan` |
+| `provides assistance with returns` | `helps with returns` |
 
-Keep wording required by a quotation, agreement or house style.
+Keep wording required by a quotation, agreement or house style. Keep the
+noun when it names a deliverable, as in `Send an evaluation of the plan`.
 
 ## Rhythm
 
@@ -375,13 +379,18 @@ shorthand too: a label coined during the task that the reader never saw defined.
 
 ## Evidence
 
-Rules: `evidence.numbers`, `evidence.attribution`.
+Rules: `evidence.numbers`, `evidence.attribution`, `evidence.endorsement`.
 
 A finding here asks for verification. It accuses nobody. Check a figure's
 source, scope and measurement. Five customers reporting easier searches do not
 establish faster searches, and a staging result does not establish production
 behaviour. For `Experts say` or `Studies show`, name the source and what it
 found, or cut the claim. Do not drop the attribution and keep the claim as fact.
+
+For a claim such as `chosen by thousands of companies`, look for who was
+counted and what they did. A download count supports a claim about downloads.
+An endorsement needs a source that expresses approval. Keep a supported
+claim, including its qualifications. Flag a missing source to the author.
 
 ## Wrong reader
 
@@ -392,10 +401,14 @@ audience the brief names.
 
 ## Interface copy
 
-Rules: `interface.figure`, `interface.filler`, `interface.heading`,
+Rules: `interface.action`, `interface.figure`, `interface.filler`, `interface.heading`,
 `interface.shorthand`, `interface.pair`. They run only under `--profile
 interface`, on one string per line, and all are advisory.
 
+- `interface.action` flags a few labels such as `Learn more` and `Get started`
+  when they occupy the whole string. Read the label beside its control.
+  If the destination is a returns policy, `Read the returns policy` names it.
+  Keep a familiar label when the surrounding copy makes its action clear.
 - `interface.figure`: a figure of speech stands where a number or a thing could
   be. State the number or name the thing.
 - `interface.filler`: filler such as `simply`, `easily`, `successfully`,

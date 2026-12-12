@@ -9,6 +9,18 @@ human text. The measurements are in the [validation notes](validation.md).
 
 ## Method
 
+### Editorial review, 11 December 2026
+
+Miqdad Badjuber's anti-slop informed three checker advisories. A control such
+as `Click here` can name its destination. A claim of widespread use needs a
+source for the population it describes. A phrase such as `conduct an analysis
+of` can often use a direct verb. The guidance on code comments draws on the
+same project. It keeps constraints a maintainer needs and cuts commentary
+that repeats the code.
+[Action labels](https://github.com/miqdadbadjuber/anti-slop/blob/aff9f88931fd0b168d4d350e6a94c17cd9682c7e/antislop.md#L552-L556),
+[copywriting](https://github.com/miqdadbadjuber/anti-slop/blob/aff9f88931fd0b168d4d350e6a94c17cd9682c7e/skills/antislop-copywriting/SKILL.md),
+[code comments](https://github.com/miqdadbadjuber/anti-slop/blob/aff9f88931fd0b168d4d350e6a94c17cd9682c7e/skills/antislop-code/SKILL.md)
+
 ### Fidelity review, 8 December 2026
 
 In a November preprint, Kaliutau planted one change in certainty, frequency

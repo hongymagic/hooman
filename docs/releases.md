@@ -23,7 +23,7 @@ and permissions, and stored compression for deterministic archives.
 
 ```sh
 python3 scripts/verify.py
-python3 scripts/package.py --check --tag v3.1.0
+python3 scripts/package.py --check --tag v3.2.0
 ```
 
 The verification command runs regression tests, paired fidelity cases, the prose gate and two independent
@@ -73,8 +73,8 @@ claude plugin validate --strict .claude-plugin/marketplace.json
    and push it. For this version:
 
    ```sh
-   git tag -a v3.1.0 -m "Release Hooman 3.1.0"
-   git push origin v3.1.0
+   git tag -a v3.2.0 -m "Release Hooman 3.2.0"
+   git push origin v3.2.0
    ```
 
 4. The release workflow repeats verification, checks the tag, builds the archives

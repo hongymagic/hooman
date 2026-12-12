@@ -67,7 +67,7 @@ are emptier than others.
 
 | ID | Severity | What it matches |
 | --- | --- | --- |
-| `brevity.wordy` | review | Longer forms of `because`, `if`, `now` or a frequency such as `weekly`. Applies to prose and interface strings and does not count towards density. |
+| `brevity.wordy` | review | Longer forms of `because`, `if`, `now` or a frequency such as `weekly`, and verb phrases such as `conduct an analysis of`. Applies to prose and interface strings and does not count towards density. |
 | `staging.scene` | error | Stock scene-setting openers |
 | `staging.announcement` | error | A phrase announcing that a point or a piece of news is coming |
 | `staging.runup` | error, review | Run-ups before the point; catch-all openers are advisory |
@@ -117,7 +117,9 @@ are emptier than others.
 | `leftovers.meta` | review | Sentences about the document or the edit |
 | `evidence.numbers` | review | Figures to verify |
 | `evidence.attribution` | review | Unnamed experts and studies |
+| `evidence.endorsement` | review | Claims of widespread use or endorsement with an unnamed group, in prose and interface strings |
 | `density.signals` | error | Six or more advisory findings at ten or more per 1,000 words |
+| `interface.action` | review | A standalone generic action label such as `Learn more` |
 | `interface.figure` | review | A figure of speech in an interface string |
 | `interface.filler` | review | Filler words in an interface string |
 | `interface.heading` | review | A label phrased as a clause or a two-word question |
@@ -144,8 +146,8 @@ reported, because an occasional participle clause is ordinary English.
 ## Interface profile
 
 `--profile interface` reads one string per line. It applies the `interface`
-rules and the leftover rules that suit short strings, and skips every rule that
-needs sentences or paragraphs. Nothing in the `interface` family blocks. Short
+rules, `brevity.wordy`, `evidence.endorsement` and the leftover rules that
+suit short strings. Nothing in the `interface` family blocks. Short
 labels fall below what pattern rules can see: the profile catches a few common
 frames and cannot tell a good label from a poor one. Compare the strings with
 the product's existing screens, as [forms.md](forms.md) describes.

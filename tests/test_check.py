@@ -43,6 +43,10 @@ class BlockingRuleTests(unittest.TestCase):
             "I left due to the fact that my shift ended.": "because",
             "At this point in time the backup is running.": "now",
             "We rotate tokens on an annual basis.": "annually",
+            "We conduct an analysis of each sample.": "analyse",
+            "The panel carries out an evaluation of each design.": "evaluate",
+            "Ravi carried out an analysis of the readings.": "analyse",
+            "The council was providing assistance with repairs.": "help with",
         }
         for profile in ("prose", "interface"):
             for source, replacement in phrases.items():
@@ -55,7 +59,13 @@ class BlockingRuleTests(unittest.TestCase):
                     self.assertTrue(result["passed"])
         ordinary = "At this point the path turns. Report on a case-by-case basis. Jo is due to speak."
         protected = "Use the term `due to the fact that`.\n\n> In the event that it rains."
-        for source in (ordinary, protected):
+        for source in (
+            ordinary,
+            protected,
+            "Send an evaluation of the plan. The analysis is attached.",
+            "The crew carried out an evacuation of the site.",
+            "Keep the service title `Providing Assistance with Returns`.\n\n> We conducted an analysis of the samples.",
+        ):
             self.assertNotIn("brevity.wordy", rules(audit(source, "markdown")))
         repeated = "We inspect on a weekly basis. " * 6
         self.assertNotIn("density.signals", rules(audit(repeated)))
@@ -253,6 +263,35 @@ Studies show 12 customers saw errors. Experts say 40% faster recovery is possibl
 
 
 class ReviewRuleTests(unittest.TestCase):
+    def test_endorsements_ask_for_a_source_in_both_profiles(self):
+        for profile in ("prose", "interface"):
+            for source in (
+                "Trusted by leading teams.",
+                "Our service is used by thousands of organisations.",
+                "Chosen by customers worldwide.",
+            ):
+                with self.subTest(profile=profile, source=source):
+                    result = audit(source, profile=profile)
+                    self.assertTrue(result["passed"])
+                    self.assertEqual(rules(result, "review"), ["evidence.endorsement"])
+
+    def test_endorsements_leave_technical_trust_and_named_sources_alone(self):
+        for source in (
+            "The certificate is trusted by the client.",
+            "The cache is used by thousands of processes.",
+            "The service is used by the River Ward team.",
+            "Read the label `trusted by leading teams`.\n\n> Loved by users everywhere.",
+        ):
+            with self.subTest(source=source):
+                self.assertNotIn("evidence.endorsement", rules(audit(source, "markdown")))
+
+        repeated = "\n\n".join(
+            f"Build {n} is used by thousands of companies." for n in range(6)
+        )
+        result = audit(repeated, "markdown")
+        self.assertEqual(rules(result).count("evidence.endorsement"), 6)
+        self.assertTrue(result["passed"])
+
     def test_context_dependent_phrases_stay_advisory(self):
         cases = {
             "The headline number: builds now take seven minutes.": "staging.reveal",
@@ -505,6 +544,60 @@ The **lint** and the **scan** and the **pack** and the **ship** stages stayed.
 
 
 class InterfaceProfileTests(unittest.TestCase):
+    def test_generic_action_labels_are_advisory_only_in_interface_strings(self):
+        source = (
+            "Get started\n  LEARN MORE  \nClick here!\nFind out more\nTry now\n"
+            "Continue\nLearn more about refunds\nRead the returns policy\n"
+            'The button says "Learn more".\n"Get started"'
+        )
+        result = audit(source, profile="interface")
+        self.assertTrue(result["passed"])
+        self.assertEqual(
+            [
+                (f["line"], f["column"], f["severity"], f["rule"])
+                for f in result["findings"]
+            ],
+            [
+                (n, 3 if n == 2 else 1, "review", "interface.action")
+                for n in range(1, 6)
+            ],
+        )
+        self.assertNotIn("interface.action", rules(audit(source)))
+
+    def test_standalone_action_links_report_the_visible_label(self):
+        source = (
+            "[Learn more](/refunds)\n[Find out more][help]\n[See returns](/learn-more)\n"
+            "Before submitting, [learn more](/tips).\n\n> Get started\n`Learn more`\n"
+            "**Learn more**\n[__Click here__](/tips)\nGet started `--quick`\n"
+            "[Learn more `--quick`](/tips)\n**[Learn more](/tips)**"
+        )
+        result = audit(source, "markdown", profile="interface")
+        self.assertEqual(
+            [(f["line"], f["column"], f["text"]) for f in result["findings"]],
+            [
+                (1, 2, "Learn more"),
+                (2, 2, "Find out more"),
+                (8, 3, "Learn more"),
+                (9, 4, "Click here"),
+                (12, 4, "Learn more"),
+            ],
+        )
+        for source in (
+            '<button>Try now</button>',
+            '<button>Learn more</button><!-- uses `cmd` -->',
+            '<button>Learn <span title="`cmd`">more</span></button>',
+        ):
+            with self.subTest(source=source):
+                result = audit(source, "html", profile="interface")
+                self.assertEqual(rules(result), ["interface.action"])
+        for source in (
+            '<button>Learn more <code>--quick</code></button>',
+            '<button><code>--quick</code> Get started</button>',
+        ):
+            with self.subTest(source=source):
+                result = audit(source, "html", profile="interface")
+                self.assertNotIn("interface.action", rules(result))
+
     def test_interface_strings(self):
         source = "\n".join(
             (
@@ -985,12 +1078,12 @@ class CheckerCLITests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("[staging.announcement] error", result.stdout)
         result = self.run_cli(
-            "--text", "Where the time went", "--profile", "interface", "--json"
+            "--text", "Where the time went\nLearn more", "--profile", "interface", "--json"
         )
         payload = json.loads(result.stdout)["results"][0]
         self.assertEqual(result.returncode, 0)
         self.assertEqual(payload["profile"], "interface")
-        self.assertEqual(payload["review"], 1)
+        self.assertEqual(rules(payload, "review"), ["interface.figure", "interface.action"])
 
     def test_invalid_requests(self):
         for args in (

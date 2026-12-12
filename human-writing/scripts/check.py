@@ -229,6 +229,20 @@ RULES = (
         "State how often it happens, such as 'weekly' or 'annually'.",
         profiles=EVERYWHERE,
     ),
+    Rule(
+        "brevity.wordy",
+        "review",
+        r"\b(?:conduct(?:s|ed|ing)?|carr(?:y|ies|ied|ying) out) an (?:analysis|evaluation) of\b",
+        "Try 'analyse' or 'evaluate' in the original tense. Keep the noun if it names a required assessment.",
+        profiles=EVERYWHERE,
+    ),
+    Rule(
+        "brevity.wordy",
+        "review",
+        r"\bprovid(?:e|es|ed|ing) assistance with\b",
+        "Try 'help with' in the original tense. Keep a defined service name.",
+        profiles=EVERYWHERE,
+    ),
     # Staging: the sentence signals importance instead of adding information.
     Rule(
         "staging.scene",
@@ -545,6 +559,16 @@ RULES = (
     ),
     # Evidence: claims the checker cannot verify.
     Rule(
+        "evidence.endorsement",
+        "review",
+        r"\b(?:trusted|chosen|loved|used) by "
+        r"(?:(?:hundreds|thousands|millions) of (?:teams|customers|users|companies|organi[sz]ations)"
+        r"|(?:leading|top) (?:teams|companies|brands|organi[sz]ations)"
+        r"|(?:teams|customers|users|brands) (?:worldwide|everywhere))\b",
+        "Check the source for this claim about who uses or endorses the product.",
+        profiles=EVERYWHERE,
+    ),
+    Rule(
         "evidence.numbers",
         "review",
         r"(?<![\d,.])\d[\d,]*(?:\.\d+)?\+?\s+(?:(?:active|happy|paying|satisfied)\s+)?(?:customers?|users?|clients?|subscribers?|teams?)\b"
@@ -685,12 +709,27 @@ COMPUTED = {
         "review",
         "Two clipped sentences read as an aphorism; state the fact once.",
     ),
+    "interface.action": (
+        "review",
+        "Name what opens or happens when someone selects this control.",
+    ),
 }
 RULE_IDS = {rule.id for rule in RULES} | set(COMPUTED)
 NORMALISE = str.maketrans(
     {"’": "'", "‘": "'", "“": '"', "”": '"', "‑": "-", "–": "-", "\xa0": " "}
 )
 WORD = re.compile(r"[A-Za-z0-9][A-Za-z0-9'-]*")
+GENERIC_ACTION = re.compile(
+    r"[ \t]*(?P<em>\*{0,3}|_{1,3})"
+    r"(?P<label>(?:click here|find out more|get started|learn more|try now)[.!]?)"
+    r"(?P=em)[ \t]*",
+    re.I,
+)
+ACTION_LINK = re.compile(
+    r"[ \t]*(?P<em>\*{0,3}|_{1,3})\[(?P<label>[^\]\n]+)\]"
+    r"(?:\([ \t]*\)|\[[ \t]*\])(?P=em)[ \t]*"
+)
+CODE_END = re.compile(r"</code\s*>", re.I)
 # Starting only at the head of a punctuation run keeps a long run linear.
 BOUNDARY = re.compile(r"(?<![.!?])[.!?]+[\"')\]*_]*(?=\s+[\"'(\[*_]*[A-Z0-9])")
 ABBREVIATION = re.compile(
@@ -1412,8 +1451,34 @@ class Audit:
                     lead = LEAD.match(match[0]).end() if opening else 0
                     self.add(rule.id, rule.severity, rule.advice, start + lead, end)
 
+    def check_action_label(self, block: Block) -> None:
+        line = self.slice(block)
+        # A standalone Markdown link retains its brackets and masked target.
+        link = ACTION_LINK.fullmatch(line) if self.format == "markdown" else None
+        begin, end = link.span("label") if link else (0, len(line))
+        match = GENERIC_ACTION.fullmatch(line, begin, end)
+        if not match:
+            return
+
+        # A masked code span can supply the object of an otherwise generic label.
+        # Only mapped characters belong to the label. Comments and attributes do not.
+        positions = self.prose.positions
+        if self.format == "markdown" and any(
+            self.source[positions[block.start + i]] == "`" for i in range(begin, end)
+        ):
+            return
+        # HTML extraction puts a line boundary at the closing tag of inline code.
+        if self.format != "text" and any(
+            0 <= i < len(positions) and CODE_END.match(self.source, positions[i])
+            for i in (block.start - 1, block.end)
+        ):
+            return
+        start, stop = match.span("label")
+        self.computed("interface.action", block.start + start, block.start + stop)
+
     def check_interface(self) -> None:
         for block in self.structure:
+            self.check_action_label(block)
             clipped = [s for s in block.sentences if 3 <= s.words <= 6]
             if len(block.sentences) >= 2 and len(clipped) == len(block.sentences):
                 self.computed("interface.pair", block.start, block.end)
