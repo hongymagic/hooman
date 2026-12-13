@@ -21,6 +21,19 @@ For a single job, name the specialist directly. For a mixed review, give
 using the keyboard.” The review should identify the affected step, the
 observed behaviour and any checks the reviewer could not run.
 
+## Design exploration in ChatGPT
+
+The optional [design-explore](chatgpt/design-explore/SKILL.md) skill puts
+three ways to finish the same task in one interactive preview. Try a flow,
+switch to another and come back without losing your place. For example,
+ask ChatGPT to compare how students could retry a missed maths question.
+
+> @design-explore Show me three ways to review a mistake. Use the same
+> question and previous answer. Let me try each on a tablet before I choose.
+
+Install it separately using the [ChatGPT instructions](docs/installation.md#chatgpt).
+The seven shared skills work as before.
+
 ## Installation
 
 Hooman 4.0.0 includes the seven-skill plugin, the standalone writing skill
@@ -52,8 +65,8 @@ Claude Code can load the suite for one session from the repository root:
 claude --plugin-dir .
 ```
 
-Build a standalone writing ZIP and the full plugin ZIP with Python 3.12 or
-newer. Both have checksums in `dist/SHA256SUMS`.
+Build the plugin and standalone writing and ChatGPT ZIPs with Python 3.12
+or newer. Their checksums are in `dist/SHA256SUMS`.
 
 ```sh
 python3 scripts/package.py

@@ -2,6 +2,20 @@
 
 The plugin exposes seven skills. The file installer can install a selection in a project or user skills directory. Python 3.12 or later runs the writing and contrast tools. The installer requires Node.js 20 or later.
 
+## ChatGPT
+
+Install `design-explore` separately to compare interactive UI alternatives.
+From a source checkout that includes `chatgpt/design-explore/`, run
+`python3 scripts/package.py`. In [ChatGPT Skills](https://chatgpt.com/skills),
+choose **Add** and **Upload from your computer**. Select
+`dist/design-explore-<version>.zip`. The published 4.0.0 release predates
+this addition.
+
+In a new chat, type `@` and select `design-explore`. Try “Compare three
+ways to move a booking. Let me try the same date change in each.” If the
+chat cannot display interactive content, open the standalone preview
+instead. The skill works without the shared Hooman plugin.
+
 ## Plugins
 
 Claude Code can load a checkout or an extracted plugin ZIP with

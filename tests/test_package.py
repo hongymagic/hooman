@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import subprocess
@@ -23,7 +24,7 @@ class PackageTests(unittest.TestCase):
     def test_archives_are_reproducible_and_helpers_work_after_extraction(self):
         with contextlib.redirect_stdout(io.StringIO()):
             validated = package.validate(None)
-        version, files = validated
+        version, files, chatgpt = validated
         self.assertFalse(
             any("__pycache__" in name or name.endswith(".pyc") for name in files)
         )
@@ -33,6 +34,28 @@ class PackageTests(unittest.TestCase):
             package.build(second, *validated)
             for path in first.iterdir():
                 self.assertEqual(path.read_bytes(), (second / path.name).read_bytes())
+            design = first / f"design-explore-{version}.zip"
+            expected = {
+                "design-explore/SKILL.md",
+                "design-explore/LICENSE",
+                "design-explore/agents/openai.yaml",
+            }
+            self.assertEqual(set(chatgpt), expected)
+            self.assertFalse(any("design-explore/" in name for name in files))
+            with zipfile.ZipFile(design) as archive:
+                self.assertEqual(set(archive.namelist()), expected)
+                for name in expected:
+                    source = ROOT / "chatgpt" / name
+                    self.assertEqual(archive.read(name), source.read_bytes())
+                metadata = archive.read("design-explore/agents/openai.yaml")
+                self.assertIn(b"$design-explore", metadata)
+            self.assertEqual(
+                set((first / "SHA256SUMS").read_text(encoding="ascii").splitlines()),
+                {
+                    f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}"
+                    for p in first.glob("*.zip")
+                },
+            )
             for name, prefix in (
                 (f"human-writing-{version}.zip", "human-writing"),
                 (f"hooman-{version}-plugin.zip", "skills/human-writing"),
