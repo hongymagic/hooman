@@ -1,8 +1,9 @@
 # Hooman development
 
-The runtime skills live in `skills/`. Start with the skill that owns the
-behaviour being changed. The suite router and its specialist table are in
-[skills/hooman/SKILL.md](skills/hooman/SKILL.md).
+The shared skills live in `skills/`. Keep the standalone ChatGPT skill in
+`chatgpt/design-explore/` so other hosts retain the same catalogue.
+Start with the skill that owns the behaviour being changed. Find the
+specialist table in the [suite router](skills/hooman/SKILL.md).
 
 Run `python3 scripts/verify.py` from the checkout for the regression suite,
 fidelity cases, documentation checks and archive verification. For a change

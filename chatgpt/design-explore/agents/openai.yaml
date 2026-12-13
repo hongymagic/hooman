@@ -1,0 +1,4 @@
+interface:
+  display_name: "Design Explore"
+  short_description: "Compare interactive UI options in a single preview"
+  default_prompt: "Use $design-explore to compare three ways to complete this task in one interactive preview."

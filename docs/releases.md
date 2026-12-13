@@ -2,7 +2,8 @@
 
 ## Canonical bundle
 
-Maintain each skill in its own directory under `skills/`. The standalone
+Maintain the shared skills under `skills/`. Keep the optional ChatGPT
+skill under `chatgpt/design-explore/` for separate upload. The standalone
 writing archive contains `skills/human-writing/` with its prefix shortened to
 `human-writing/`. The plugin archive contains all seven skills, the installer,
 host manifests, rules and licences. Its README is the installation guide
@@ -13,8 +14,9 @@ forward to the writing skill.
 | Asset | Layout |
 | --- | --- |
 | `human-writing-<version>.zip` | `human-writing/SKILL.md` with its supporting files |
+| `design-explore-<version>.zip` | `design-explore/SKILL.md`, its licence and `agents/openai.yaml` |
 | `hooman-<version>-plugin.zip` | `skills/`, portable `plugin.json`, host manifests, installer and licences |
-| `SHA256SUMS` | SHA-256 digests of both ZIPs |
+| `SHA256SUMS` | SHA-256 digests of the three ZIPs |
 
 The plugin archive uses [Agent Plugins 1.0.0](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)
 with OpenAI metadata in `extensions.com.openai`, plus Codex and Claude compatibility
@@ -36,7 +38,8 @@ checker on the suite and two independent builds for byte comparison. The routing
 fixture test checks that every skill has a case and each prompt omits its answer.
 Run the [blind selection exercise](harness-research.md) to measure an evaluator's
 choices. Packaging checks versions, resources, local links, Python 3.12 syntax
-and archive contents. Tests execute helpers from both extracted archives.
+and archive contents. Tests execute helpers from the plugin and writing
+archives and compare the ChatGPT upload with its source files.
 
 Revisit editorial cases when changing the instructions or rules. Use real outputs
 for any writing-quality claim. A pattern test or package check does not establish
@@ -89,7 +92,7 @@ claude plugin validate --strict dist/hooman-4.0.0-plugin/.claude-plugin/plugin.j
    ```
 
 4. The release workflow repeats verification, checks the tag, builds the archives
-   and publishes both ZIPs with checksums. Confirm the three attached assets.
+   and publishes all three ZIPs with checksums. Confirm the four attached assets.
 
 Verify downloaded assets beside `SHA256SUMS` with
 `sha256sum --check SHA256SUMS` on Linux or `shasum -a 256 -c SHA256SUMS` on

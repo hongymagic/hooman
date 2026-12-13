@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate and package the writing skill and the seven-skill Hooman plugin."""
+"""Validate and package the Hooman plugin and standalone skills."""
 
 from __future__ import annotations
 
@@ -140,7 +140,48 @@ def writing_files(files: dict[str, bytes]) -> dict[str, bytes]:
     }
 
 
-def validate(tag: str | None) -> tuple[str, dict[str, bytes]]:
+def validate_skill(directory: str, files: dict[str, bytes], licence: bytes) -> None:
+    skill = directory.split("/")[-1]
+    path = f"{directory}/SKILL.md"
+    require(path in files, f"Missing {path}")
+    require(
+        files.get(f"{directory}/LICENSE") == licence,
+        f"Missing or inconsistent Hooman licence in {skill}",
+    )
+    parts = files[path].decode("utf-8").split("---\n", 2)
+    require(len(parts) == 3 and parts[0] == "", f"Unclosed frontmatter in {path}")
+    require(
+        re.search(rf"^name: {re.escape(skill)}\s*$", parts[1], re.MULTILINE)
+        is not None,
+        f"Skill name must match its directory: {path}",
+    )
+    require(
+        re.search(r"^description: .+", parts[1], re.MULTILINE) is not None,
+        f"Missing description: {path}",
+    )
+    require(bool(parts[2].strip()), f"Missing instructions: {path}")
+    if skill == "human-writing":
+        require(len(parts[2].split()) <= 1500, "Writing skill exceeds 1,500 words")
+
+
+def chatgpt_files(licence: bytes) -> dict[str, bytes]:
+    root = ROOT / "chatgpt"
+    skill = root / "design-explore"
+    for folder in (root, skill, skill / "agents"):
+        require(
+            folder.is_dir() and not folder.is_symlink(), f"Invalid directory: {folder}"
+        )
+    files = {}
+    for name in ("SKILL.md", "LICENSE", "agents/openai.yaml"):
+        path = skill / name
+        require(path.is_file() and not path.is_symlink(), f"Invalid skill file: {path}")
+        files[path.relative_to(root).as_posix()] = path.read_bytes()
+    validate_skill(skill.name, files, licence)
+    validate_links(files)
+    return files
+
+
+def validate(tag: str | None) -> tuple[str, dict[str, bytes], dict[str, bytes]]:
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     require(
         re.fullmatch(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)", version)
@@ -231,26 +272,7 @@ def validate(tag: str | None) -> tuple[str, dict[str, bytes]]:
         f"Unexpected skill inventory: {sorted(shipped_skills)}",
     )
     for skill in sorted(SKILLS):
-        path = f"skills/{skill}/SKILL.md"
-        require(path in files, f"Missing {path}")
-        require(
-            files.get(f"skills/{skill}/LICENSE") == files["LICENSE"],
-            f"Missing or inconsistent Hooman licence in {skill}",
-        )
-        parts = files[path].decode("utf-8").split("---\n", 2)
-        require(len(parts) == 3 and parts[0] == "", f"Unclosed frontmatter in {path}")
-        require(
-            re.search(rf"^name: {re.escape(skill)}\s*$", parts[1], re.MULTILINE)
-            is not None,
-            f"Skill name must match its directory: {path}",
-        )
-        require(
-            re.search(r"^description: .+", parts[1], re.MULTILINE) is not None,
-            f"Missing description: {path}",
-        )
-        require(bool(parts[2].strip()), f"Missing instructions: {path}")
-        if skill == "human-writing":
-            require(len(parts[2].split()) <= 1500, "Writing skill exceeds 1,500 words")
+        validate_skill(f"skills/{skill}", files, files["LICENSE"])
     for entry in (
         ".claude-plugin/contrast.mjs",
         "skills/hooman-accessibility/scripts/contrast.py",
@@ -277,10 +299,11 @@ def validate(tag: str | None) -> tuple[str, dict[str, bytes]]:
         )
     validate_links(standalone)
     validate_links(files)
+    chatgpt = chatgpt_files(files["LICENSE"])
     print(
-        f"Validated metadata, version {version}, {len(SKILLS)} skills and their runtime resources."
+        f"Validated version {version}, {len(SKILLS)} plugin skills and the ChatGPT skill."
     )
-    return version, files
+    return version, files, chatgpt
 
 
 def write_zip(path: Path, files: dict[str, bytes]) -> None:
@@ -305,15 +328,19 @@ def write_zip(path: Path, files: dict[str, bytes]) -> None:
             )
 
 
-def build(output: Path, version: str, files: dict[str, bytes]) -> None:
+def build(
+    output: Path, version: str, files: dict[str, bytes], chatgpt: dict[str, bytes]
+) -> None:
     output.mkdir(parents=True, exist_ok=True)
     standalone = output / f"human-writing-{version}.zip"
     plugin = output / f"hooman-{version}-plugin.zip"
+    design = output / f"design-explore-{version}.zip"
     write_zip(standalone, writing_files(files))
     write_zip(plugin, files)
+    write_zip(design, chatgpt)
     checksums = "".join(
         f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
-        for path in (standalone, plugin)
+        for path in (standalone, plugin, design)
     )
     (output / "SHA256SUMS").write_text(checksums, encoding="ascii", newline="\n")
 
@@ -337,12 +364,12 @@ def main() -> None:
                     f"Build is not reproducible: {path.name}",
                 )
         print(
-            "Both archive layouts preserve source bytes; archive integrity and reproducibility passed."
+            "All archives preserve source bytes and passed integrity and reproducibility checks."
         )
     else:
         build(ROOT / "dist", *validated)
         print(
-            "Built dist/human-writing-*.zip, dist/hooman-*-plugin.zip, and dist/SHA256SUMS."
+            "Built the plugin, human-writing and design-explore ZIPs and dist/SHA256SUMS."
         )
 
 

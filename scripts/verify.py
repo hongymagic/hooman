@@ -14,6 +14,7 @@ def main() -> int:
         root / "README.md",
         *(root / "docs").glob("*.md"),
         *(root / "skills").rglob("*.md"),
+        *(root / "chatgpt").rglob("*.md"),
     ]
     commands = [
         [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
