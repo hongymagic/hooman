@@ -27,7 +27,7 @@ and permissions, and stored compression for deterministic archives.
 
 ```sh
 python3 scripts/verify.py
-python3 scripts/package.py --check --tag v4.0.0
+python3 scripts/package.py --check --tag v4.1.0
 ```
 
 Verification requires Python 3.12+ and Node.js 20+. CI uses Node.js 22.
@@ -73,8 +73,8 @@ instructions that only apply when working in this repository.
 ```sh
 claude plugin validate --strict .claude-plugin/marketplace.json
 python3 scripts/package.py
-python3 -m zipfile -e dist/hooman-4.0.0-plugin.zip dist/hooman-4.0.0-plugin
-claude plugin validate --strict dist/hooman-4.0.0-plugin/.claude-plugin/plugin.json
+python3 -m zipfile -e dist/hooman-4.1.0-plugin.zip dist/hooman-4.1.0-plugin
+claude plugin validate --strict dist/hooman-4.1.0-plugin/.claude-plugin/plugin.json
 ```
 
 ## Publication
@@ -87,8 +87,8 @@ claude plugin validate --strict dist/hooman-4.0.0-plugin/.claude-plugin/plugin.j
    and push it. For this version:
 
    ```sh
-   git tag -a v4.0.0 -m "Release Hooman 4.0.0"
-   git push origin v4.0.0
+   git tag -a v4.1.0 -m "Release Hooman 4.1.0"
+   git push origin v4.1.0
    ```
 
 4. The release workflow repeats verification, checks the tag, builds the archives

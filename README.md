@@ -36,8 +36,9 @@ The seven shared skills work as before.
 
 ## Installation
 
-Hooman 4.0.0 includes the seven-skill plugin, the standalone writing skill
-and SHA-256 checksums for both ZIPs. [Download Hooman 4.0.0](https://github.com/hongymagic/hooman/releases/tag/v4.0.0)
+Hooman 4.1.0 includes the seven-skill plugin, standalone writing and
+design-explore skills, and SHA-256 checksums for all three ZIPs.
+[Download Hooman 4.1.0](https://github.com/hongymagic/hooman/releases/tag/v4.1.0)
 
 To install the published plugin in Codex or Claude Code, use the commands
 for that host. The marketplace reads the default branch. For an exact

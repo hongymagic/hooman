@@ -5,11 +5,11 @@ The plugin exposes seven skills. The file installer can install a selection in a
 ## ChatGPT
 
 Install `design-explore` separately to compare interactive UI alternatives.
-From a source checkout that includes `chatgpt/design-explore/`, run
-`python3 scripts/package.py`. In [ChatGPT Skills](https://chatgpt.com/skills),
-choose **Add** and **Upload from your computer**. Select
-`dist/design-explore-<version>.zip`. The published 4.0.0 release predates
-this addition.
+Download `design-explore-4.1.0.zip` from the
+[Hooman 4.1.0 release](https://github.com/hongymagic/hooman/releases/tag/v4.1.0),
+or run `python3 scripts/package.py` from the checkout to build
+`dist/design-explore-<version>.zip`. In [ChatGPT Skills](https://chatgpt.com/skills),
+choose **Add** and **Upload from your computer**, then select the ZIP.
 
 In a new chat, type `@` and select `design-explore`. Try “Compare three
 ways to move a booking. Let me try the same date change in each.” If the
@@ -66,7 +66,7 @@ Update reads the copy of Hooman that contains the running installer. To change v
 From the source checkout, `npm pack` creates a tarball with the installer, plugin manifests and skill resources. Invoke its `hooman` executable through npm using the path to that tarball. For example:
 
 ```sh
-npm exec --package=/path/to/hooman-4.0.0.tgz -- hooman --help
+npm exec --package=/path/to/hooman-4.1.0.tgz -- hooman --help
 ```
 
 The project uses a private package manifest. The tarball works locally without a public registry release of Hooman.
