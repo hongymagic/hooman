@@ -39,6 +39,7 @@ time. A time outside the recording is an input error.
 ```sh
 python3 scripts/visual.py capture ./index.html local.png --width 390 --height 844
 python3 scripts/visual.py capture http://localhost:8000/ demo.png --ready main --theme dark
+python3 scripts/visual.py capture ./index.html result.png --ready 'main[data-state=loaded]' --stable
 ```
 
 The browser starts a fresh context at one device pixel per CSS pixel. The
@@ -47,6 +48,19 @@ to investigate horizontal overflow. Use `--full-page` for the entire page or
 `--browser PATH` to select an installed Chromium executable. The helper asks
 for reduced motion and disables animations during the capture. For motion
 or keyboard behaviour, exercise the page separately.
+
+By default the helper takes one screenshot. For a regression check, choose
+a `--ready` selector that appears when the intended data is visible. An
+empty `main` can appear while results are still loading. With `--stable`,
+the helper waits for the selector and takes up to six screenshots. It
+allows five seconds per screenshot and waits 100 ms between attempts.
+Two consecutive PNGs and document widths must match. The helper checks
+the selector after each sample. If it disappears or the samples never
+match, capture exits 2 and leaves the output path untouched.
+
+Check the reported screenshot count, Chromium version and platform for
+both captures. Matching samples only describe that interval. A delayed
+update can still change the page later.
 
 ## Image comparison
 

@@ -80,8 +80,9 @@ the user and left open. Neutral prose stays neutral.
    the reader, and keep its claim. Keep sound sentences in the author's words.
    After a cut, check that each "it" and "this" still has its referent.
    Keep the author's spelling, punctuation and heading case.
-   Retitle each heading that is not a label, whether or not the checker
-   reported it. Moving, merging or removing sections needs the user's request.
+   Retitle headings that need labels within the requested scope. For a
+   point edit, leave unrelated headings and passages untouched. Moving,
+   merging or removing sections needs the user's request.
 5. **Check.** The scripts are in this skill's directory, which can differ from
    the working directory. Call them by that path:
 
@@ -115,6 +116,9 @@ the user and left open. Neutral prose stays neutral.
    limit and owner. Swapping the deadlines on two actions can leave every date
    in the document. When the brief singles out a passage, read the surrounding
    text for broken references and leave sound passages as written.
+   For a consequential instruction, try answering who must do what, by when
+   and under which conditions from the revision alone. Compare those
+   answers with the source. Flag conflicting facts instead of choosing one.
    [fidelity.md](references/fidelity.md) explains each kind of difference.
 7. **Delivery.** Run the checker on the final text and make at most one
    corrective pass. Return the text or save the requested file. For "copy

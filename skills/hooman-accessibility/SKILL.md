@@ -12,6 +12,12 @@ Test the changed path again after fixing a barrier. State which browser and
 assistive technology you used. An accessibility tree helps inspect names
 and roles. Screen-reader announcements need a screen-reader check.
 
+For a whole-product audit, agree on the scope and WCAG version and level.
+Sample representative views, then follow complete processes, including
+error recovery. List the environments, exclusions and untested states.
+A sample alone cannot establish conformance across a product.
+[WCAG-EM 2.0](https://www.w3.org/TR/wcag-em-2/)
+
 ## Contrast
 
 Read the rendered foreground and adjacent background in each relevant state

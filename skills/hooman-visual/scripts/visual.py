@@ -8,7 +8,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Page
+
+STABILITY_ATTEMPTS = 6
 
 
 def image_modules():
@@ -84,7 +90,30 @@ def compare(args) -> dict:
             "passes": percent <= args.max_changed}
 
 
+def capture_render(page: "Page", *, full_page: bool, ready: str | None, stable: bool) -> tuple[bytes, int, int]:
+    marker = page.locator(ready).first if ready else None
+    if marker is not None:
+        marker.wait_for(state="visible")
+    previous = None
+    for attempt in range(1, STABILITY_ATTEMPTS + 1):
+        if attempt > 1:
+            page.wait_for_timeout(100)
+        png = page.screenshot(type="png", full_page=full_page, animations="disabled",
+                              timeout=5000 if stable else None)
+        width = page.evaluate("Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0)")
+        if not stable:
+            return png, width, attempt
+        if marker is None or not marker.is_visible():
+            raise ValueError("The ready selector is no longer visible during capture.")
+        if (png, width) == previous:
+            return png, width, attempt
+        previous = (png, width)
+    raise ValueError(f"Unstable render: no consecutive match in {STABILITY_ATTEMPTS} screenshots.")
+
+
 def capture(args) -> dict:
+    if args.stable and not args.ready:
+        raise ValueError("--stable requires --ready with a selector for the requested state.")
     source = Path(args.source)
     address = urlsplit(args.source)
     if address.scheme in {"https", "http"} and address.hostname:
@@ -103,22 +132,23 @@ def capture(args) -> dict:
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(executable_path=args.browser)
+            chromium_version = browser.version
             page = browser.new_page(viewport={"width": args.width, "height": args.height},
                                     device_scale_factor=1, reduced_motion="reduce", color_scheme=args.theme)
             response = page.goto(url, wait_until="load")
             if response and not response.ok:
                 raise ValueError(f"Page returned HTTP {response.status}.")
-            if args.ready:
-                page.locator(args.ready).first.wait_for(state="visible")
-            page_width = page.evaluate("Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0)")
-            png = page.screenshot(type="png", full_page=args.full_page, animations="disabled")
+            png, page_width, screenshots = capture_render(
+                page, full_page=args.full_page, ready=args.ready, stable=args.stable,
+            )
             browser.close()
     except Error as exc:
         raise ValueError(f"Chromium capture failed: {exc}") from exc
     args.output.write_bytes(png)
     return {"output": str(args.output), "viewport_css_px": [args.width, args.height],
             "document_width_css_px": page_width, "device_scale_factor": 1,
-            "full_page": args.full_page, "theme": args.theme}
+            "full_page": args.full_page, "theme": args.theme, "screenshots": screenshots,
+            "chromium_version": chromium_version, "platform": sys.platform}
 
 
 def frames(args) -> dict:
@@ -173,6 +203,8 @@ def main() -> int:
     capture_cmd.add_argument("--theme", choices=("light", "dark"), default="light")
     capture_cmd.add_argument("--full-page", action="store_true")
     capture_cmd.add_argument("--ready", help="wait for this selector to become visible")
+    capture_cmd.add_argument("--stable", action="store_true",
+                             help="require two consecutive matching captures after --ready")
     capture_cmd.add_argument("--browser", help="use an existing Chromium executable")
     capture_cmd.set_defaults(run=capture)
     frames_cmd = commands.add_parser("frames", help="extract PNGs at requested times in a recording")

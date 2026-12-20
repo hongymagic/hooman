@@ -10,7 +10,7 @@ import json
 import re
 import statistics
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -747,22 +747,26 @@ SMALL_WORDS = frozenset(
 BOLD = re.compile(r"\*\*[^*\n]{1,80}\*\*")
 BOLD_LABEL = re.compile(r"[ \t]*(?:[-*+]|\d{1,3}[.)])[ \t]+\*\*[^*\n]{1,60}\*\*")
 RULE_LINE = re.compile(r"[ \t]*(?:-{3,}|\*{3,}|_{3,})[ \t]*")
+MARKDOWN_RULE = re.compile(r"^ {0,3}(=+|-+|\*{3,}|_{3,})[ \t]*$", re.M)
 HASHTAGS = re.compile(r"(?<![\w#])#[A-Za-z]\w+(?:\s+#[A-Za-z]\w+){3,}")
-HEADING_MARK = re.compile(r"[ \t]{0,3}#{1,6}[ \t]+(?:\d{1,3}[.)][ \t]+)?")
+HEADING_MARK = re.compile(r"[ \t]{0,3}(?:#{1,6}[ \t]+)?(?:\d{1,3}[.)][ \t]+)?")
+GET_ENDPOINT = re.compile(
+    r"GET[ \t]+[*_]{0,2}(?:<https?://[^<>\s]+>|(`?)(?:/|https?://)[^\s`]*\1)"
+)
 # A heading that invites, addresses or teases the reader, or reads as a slogan.
 PITCH_HEADING = re.compile(
     r"(?:Try|Discover|Explore|Meet|Unlock|Unleash|Enjoy|Experience|Join|Ditch|Boost"
     r"|Supercharge|Transform|Imagine|Introducing|Welcome to|Say (?:goodbye|hello)|Get)\b"
     r"|(?:Why|What|Where|When|Who|How)\b(?! to\b)[ \t]+\S[^?\n]*$"
     r"|(?:Ready|Tired|Want|Need|Looking|Still|Struggling|Sick)\b[^\n]*\?$"
-    r"|(?:\S+[ \t]+){2,}\S*[A-Za-z)\"'][.!]$"
-    r"|[^\n]*\b(?:you|your|yours|you're|you'll|you've)\b",
+    r"|(?:\S+[ \t]+){2,}\S*[A-Za-z)\"'][.!]$",
     re.I,
 )
+READER_ADDRESS = re.compile(r"\b(?:you|your|yours|you're|you'll|you've)\b", re.I)
 # A heading that gives an instruction. Words that are also nouns count only
 # before a determiner, so "Build instructions" and "Use cases" stay labels.
 ACTION = (
-    "install|configure|create|add|compare|verify|choose|write|make|find|read|ask|keep"
+    "install|configure|create|design|add|compare|verify|choose|write|make|find|read|ask|keep"
     "|protect|deploy|remove|delete|enable|disable|define|open|close|save|connect"
     "|publish|recover|put|give|take|bring|manage|send|clone|convert|generate|avoid"
     "|prefer|treat|execute|separate|declare|know|learn|follow|apply|select|specify"
@@ -844,6 +848,7 @@ class Block:
     start: int
     end: int
     sentences: tuple[Sentence, ...]
+    level: int = 0
 
 
 def blank(value: str) -> str:
@@ -1271,16 +1276,35 @@ def line_kinds(lines: list[str]) -> list[str]:
     return kinds
 
 
-def flow(text: str, format: str, profile: str) -> str:
+def markdown_rules(source: str, prose: Prose | None = None) -> dict[int, int]:
+    """Map dividers to their possible heading level, before normalising dashes."""
+    levels = {}
+    for match in MARKDOWN_RULE.finditer(prose.text if prose else source):
+        # A masked code span can make a line look like a bare underline.
+        if prose is None or MARKDOWN_RULE.match(source, prose.positions[match.start()]):
+            levels[match.start()] = {"=": 1, "-": 2}.get(match[1][0], 0)
+    return levels
+
+
+def flow(
+    text: str, format: str, profile: str, *, rules: dict[int, int] | None = None
+) -> str:
     """Turn soft line breaks into spaces without changing offsets."""
     if profile == "interface" or (format == "text" and not hard_wrapped(text)):
         return text
     lines = text.split("\n")
     kinds = line_kinds(lines)
+    if rules:
+        # An underline or divider ends the paragraph on either side.
+        start = 0
+        for index, line in enumerate(lines):
+            if start in rules:
+                kinds[index] = "rule"
+            start += len(line) + 1
     joined = []
     for index, line in enumerate(lines[:-1]):
         soft = (
-            kinds[index] not in ("blank", "heading", "table")
+            kinds[index] not in ("blank", "heading", "table", "rule")
             and kinds[index + 1] == "paragraph"
         )
         joined.append(line + (" " if soft else "\n"))
@@ -1310,18 +1334,26 @@ def sentences(text: str, offset: int) -> tuple[Sentence, ...]:
     return tuple(found)
 
 
-def blocks(flowed: str) -> list[Block]:
+def blocks(flowed: str, *, rules: dict[int, int] | None = None) -> list[Block]:
     result = []
     for match in re.finditer(r"[^\n]+", flowed):
-        if match[0].strip():
-            result.append(
-                Block(
-                    block_kind(match[0]),
-                    match.start(),
-                    match.end(),
-                    sentences(match[0], match.start()),
-                )
-            )
+        line = match[0]
+        if not line.strip():
+            continue
+        if rules and result and (level := rules.get(match.start())):
+            above = result[-1]
+            if (
+                above.end + 1 == match.start()
+                and above.kind == "paragraph"
+                and above.sentences
+            ):
+                result[-1] = replace(above, kind="heading", level=level)
+                continue
+        kind = block_kind(line)
+        level = len(line.lstrip().split(maxsplit=1)[0]) if kind == "heading" else 0
+        result.append(
+            Block(kind, match.start(), match.end(), sentences(line, match.start()), level)
+        )
     return result
 
 
@@ -1383,11 +1415,18 @@ class Audit:
         self.format = format
         self.profile = profile
         self.allowed = allowed
-        self.text = flow(self.prose.text.translate(NORMALISE), format, profile)
+        rules = (
+            markdown_rules(source, self.prose)
+            if format == "markdown" and profile == "prose"
+            else None
+        )
+        self.text = flow(
+            self.prose.text.translate(NORMALISE), format, profile, rules=rules
+        )
         self.line_starts = [0] + [m.end() for m in re.finditer("\n", source)]
         self.words = len(self.prose.text.split())
         self.thousands = max(self.words, 1) / 1000
-        self.structure = blocks(self.text)
+        self.structure = blocks(self.text, rules=rules)
         self.findings: list[tuple[int, int, Finding]] = []
         # Per category, the characters a finding already covers.
         self.claimed: dict[str, bytearray] = {}
@@ -1607,12 +1646,7 @@ class Audit:
                 f"{len(bold)} bold spans in {self.words} words",
             )
 
-        subheadings = [
-            block
-            for block in self.structure
-            if block.kind == "heading"
-            and not self.slice(block).lstrip().startswith("# ")
-        ]
+        subheadings = [block for block in self.structure if block.level > 1]
         for rule, test, label in (
             ("formatting.titlecase", title_case, "use title case"),
             ("formatting.instructions", INSTRUCTION_HEADING.match, "are instructions"),
@@ -1665,9 +1699,18 @@ class Audit:
         pitched = []
         for block in headings:
             lead, text = self.heading(block)
-            if PITCH_HEADING.match(text):
+            start = block.start + lead
+            if text.startswith("GET"):
+                # The request target may be masked as inline code or an autolink.
+                positions = self.prose.positions
+                raw = self.source[positions[start] : positions[block.end - 1] + 1]
+                if GET_ENDPOINT.fullmatch(raw.rstrip(" \t#*_")):
+                    continue
+            # A pronoun alone does not turn a procedure step into a pitch.
+            if PITCH_HEADING.match(text) or (
+                READER_ADDRESS.search(text) and not INSTRUCTION_HEADING.match(text)
+            ):
                 pitched.append(block)
-                start = block.start + lead
                 self.computed("pitch.heading", start, start + len(text))
                 # The heading is one finding; its phrases are not reported again.
                 mask = self.claimed.setdefault("pitch", bytearray(len(self.text)))
@@ -1683,16 +1726,27 @@ class Audit:
                 f"{len(pitched)} of {len(headings)} headings address or sell to the reader",
             )
 
-    def particular(self, block: Block, sentence: Sentence) -> bool:
+    def particular(self, block: Block, index: int) -> bool:
         """True when a sentence carries a figure, a name, code, a link or a quotation."""
+        sentence = block.sentences[index]
         text = self.slice(sentence)
-        if block.kind == "item" and sentence.start == block.sentences[0].start:
+        if block.kind == "item" and index == 0:
             text = text[ITEM_MARK.match(text).end() :]
         positions = self.prose.positions
         written = self.source[
             positions[sentence.start] : positions[sentence.end - 1] + 1
         ]
-        return bool(PARTICULAR.search(text) or LITERAL.search(written))
+        if PARTICULAR.search(text) or LITERAL.search(written):
+            return True
+        if self.format != "markdown":
+            return False
+        # Masked code looks like whitespace. Check the margins trimmed by
+        # sentences(), using only mapped characters so HTML comments stay out.
+        start = block.sentences[index - 1].end if index else block.start
+        end = block.end if index == len(block.sentences) - 1 else sentence.end
+        before = "".join(self.source[i] for i in positions[start : sentence.start])
+        after = "".join(self.source[i] for i in positions[sentence.end : end])
+        return before.rstrip().endswith("`") or after.lstrip().startswith("`")
 
     def check_particulars(self) -> None:
         counted = carrying = 0
@@ -1701,11 +1755,11 @@ class Audit:
             if block.kind not in ("paragraph", "item"):
                 continue
             run: list[Sentence] = []
-            for sentence in block.sentences:
+            for index, sentence in enumerate(block.sentences):
                 if sentence.words < 4:
                     continue
                 counted += 1
-                if self.particular(block, sentence):
+                if self.particular(block, index):
                     carrying += 1
                     run = []
                     continue

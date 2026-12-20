@@ -35,12 +35,13 @@ from check import (  # noqa: E402
     infer_format,
     line_kinds,
     literal_markup,
+    markdown_rules,
     stem,
 )
 
 # A token of these kinds that disappears or appears is an error; the other
 # kinds ask for a second look.
-BLOCKING = ("numbers", "dates", "links", "code", "quotes")
+BLOCKING = ("numbers", "dates", "links", "code", "quotes", "placeholders")
 UNITS = "one two three four five six seven eight nine".split()
 TEENS = (
     "ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen"
@@ -141,6 +142,7 @@ URL = re.compile(
     r"[^\s<>\[\]\"'`]+"
     r"|(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
 )
+MESSAGE_SLOT = re.compile(r"(?<![\\${])\{[A-Za-z_][A-Za-z0-9_]*\}(?!\})")
 FENCE = re.compile(r"[ \t]*(`{3,}|~{3,})")
 INDENTED = re.compile(r" {4}|\t")
 # In Markdown a backslash before punctuation is an escape: "5\%" reads "5%".
@@ -411,6 +413,7 @@ class Page(Elements):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.chars: list[str] = []
+        self.aria_labels: list[str] = []
         self.finished = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -424,6 +427,9 @@ class Page(Elements):
         # What an unseen element holds is cut where the element ends, and its
         # own text and target with it.
         start = len(self.chars)
+        label_start = len(self.aria_labels)
+        if name := flat(values.get("aria-label") or ""):
+            self.aria_labels.append(name)
         if values.get("alt"):
             self.chars.append(f" {values['alt']} ")
         target = values.get("href") or values.get("src") or ""
@@ -443,14 +449,15 @@ class Page(Elements):
             self.chars.append(QUOTE_OPEN)
         else:
             role = "link" if tag == "a" and target else ""
-        self.enter(tag, (role, start if unseen else len(self.chars), target))
+        self.enter(tag, (role, start if unseen else len(self.chars), target, label_start))
 
     def leave(self, tag: str, state: object) -> None:
-        role, mark, target = state
+        role, mark, target, label_start = state
         if role == "unseen":
             # One that never ends is read; see ProseHTML.
             if not self.finished:
                 del self.chars[mark:]
+                del self.aria_labels[label_start:]
         elif role in ("code", "pre"):
             inner = "".join(self.chars[mark:])
             targets = LINK_TARGET.findall(inner)
@@ -598,14 +605,21 @@ def tokens(source: str, format: str, keep_code: bool = False) -> dict:
         text, targets = markdown_blocks(text)
     if format != "html":
         text = spans(text, format == "markdown", targets)
+    aria_labels: list[str] = []
     if format != "text":
         page = Page()
         page.feed(literal_markup(text, format == "markdown"))
         text = page.text()
+        aria_labels = page.aria_labels
     if format == "markdown":
         text = re.sub(
             f"{MARKED_CODE}|{ESCAPED}", lambda match: match[1] or match[0], text
         )
+
+    # Compare facts inside a label without inserting its words into a sentence,
+    # link or quotation on the page.
+    if aria_labels:
+        text += "\n\n" + "\n\n".join(aria_labels)
 
     code, links, quotes = Tokens(), Tokens(), Tokens()
 
@@ -638,7 +652,17 @@ def tokens(source: str, format: str, keep_code: bool = False) -> dict:
     # En dashes can separate two calendar dates; normalising them first would
     # make a date range indistinguishable from a hyphenated identifier.
     visible_prose = URL.sub(" ", prose)
-    prose = re.sub(r"(?<=\S)[ \t]{2,}", " ", visible_prose.translate(NORMALISE))
+    placeholders = Tokens()
+    for line in visible_prose.splitlines():
+        if "{" not in line:
+            continue
+        # A brief can supply a field beside code with braces. For drafts and
+        # edits, leave mixed and nested syntax to the message formatter.
+        slots = MESSAGE_SLOT.findall(line)
+        if keep_code or line.count("{") == line.count("}") == len(slots):
+            for slot in slots:
+                placeholders.note(slot)
+    prose = re.sub(r"(?<=\S)[ \t]{2,}", " ", visible_prose)
     lines = prose.split("\n")
     prose = "\n".join(
         unnumbered(line) if kind == "item" else line
@@ -646,15 +670,21 @@ def tokens(source: str, format: str, keep_code: bool = False) -> dict:
     )
     # Unlike the checker, read a wrapped line as its paragraph going on in every
     # format: a figure and its unit may sit either side of the break.
-    flowed = flow(prose, "markdown", "prose")
+    rules = markdown_rules(prose) if format == "markdown" else None
+    flowed = flow(prose, "markdown", "prose", rules=rules)
     pieces, kept = [], 0
     for match in HYPHEN_BREAK.finditer(prose):
         # Where the lines were joined, the word is whole again.
         if flowed[match.start()] == " ":
             pieces.append(flowed[kept : match.start()])
             kept = match.end()
-    flowed = "".join(pieces) + flowed[kept:]
-    structure = blocks(flowed)
+    if pieces:
+        flowed = "".join(pieces) + flowed[kept:]
+        if rules:
+            # Joined words shifted the offsets of subsequent underlines.
+            rules = markdown_rules(flowed)
+    flowed = flowed.translate(NORMALISE)
+    structure = blocks(flowed, rules=rules)
     # A month or weekday is compared as a date, so it is neither a name nor "may".
     undated = DATE.sub(lambda match: " " * len(match[0]), flowed)
     marked, seen = names(structure, undated)
@@ -692,6 +722,8 @@ def tokens(source: str, format: str, keep_code: bool = False) -> dict:
         "links": links,
         "code": code,
         "quotes": quotes,
+        "placeholders": placeholders,
+        "aria-labels": Counter(aria_labels),
         "plain": plain(joined.translate(PRIVATE)).casefold(),
         "names": marked,
         "seen": seen,
@@ -791,6 +823,14 @@ def compare(
             note,
         )
         mentions += shifts(old, new, old.keys() & new.keys())
+    old_labels, new_labels = before["aria-labels"], after["aria-labels"]
+    if brief:
+        added_labels = sorted(
+            key for key in new_labels.keys() - old_labels.keys() if not supplied(key)
+        )
+    else:
+        added_labels = sorted((new_labels - old_labels).elements())
+    record("aria-labels", sorted((old_labels - new_labels).elements()), added_labels)
     record(
         "names",
         sorted(

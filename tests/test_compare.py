@@ -199,6 +199,15 @@ class CompareTests(unittest.TestCase):
         added = compare("The team shipped it.", "The team at Fernway shipped it.")
         self.assertEqual(difference(added, "names")["added"], ["Fernway"])
 
+    def test_equivalent_markdown_headings(self):
+        headings = "Plan\n====\n\nA high-\nquality report.\n\nRisks\n-----\nThe export runs nightly."
+        hashes = "# Plan\n\nA high-quality report.\n\n## Risks\nThe export runs nightly."
+        same = compare(headings, hashes, "markdown", "markdown")
+        self.assertNotIn("headings", kinds(same))
+        changed = compare(headings, hashes.replace("Risks", "Costs"), "markdown", "markdown")
+        self.assertEqual(difference(changed, "headings")["dropped"], ["risks"])
+        self.assertEqual(difference(changed, "headings")["added"], ["costs"])
+
     def test_length_and_headings_ask_for_review(self):
         result = compare(
             "# Plan\n\n## Risks\n\n"
@@ -461,6 +470,69 @@ class SecondReviewTests(unittest.TestCase):
             "docs</a>. Costs $5.</p><blockquote><p>We will ship it.</p></blockquote>"
         )
         self.assertEqual(self.errors(markdown, page, "markdown", "html"), [])
+
+    def test_aria_labels_keep_their_own_wording_and_facts(self):
+        source = '<button aria-label="remove 3 items">remove</button>'
+        revised = '<button aria-label="remove 5 items">remove</button>'
+        for format in ("html", "markdown"):
+            with self.subTest(format=format):
+                result = compare(source, revised, format, format)
+                self.assertFalse(result["passed"])
+                self.assertEqual(difference(result, "numbers")["added"], ["5"])
+                self.assertEqual(difference(result, "numbers")["dropped"], ["3"])
+                self.assertEqual(difference(result, "aria-labels")["added"], ["remove 5 items"])
+        named = '<input aria-label="search">'
+        bare = '<input>'
+        for before, after, side in (
+            (named, bare, "dropped"),
+            (bare, named, "added"),
+            (named * 2, named, "dropped"),
+        ):
+            with self.subTest(before=before, after=after):
+                result = compare(before, after, "html", "html")
+                change = difference(result, "aria-labels")
+                self.assertEqual(change["severity"], "review")
+                self.assertEqual(change[side], ["search"])
+
+    def test_aria_labels_respect_markup_and_supplied_text(self):
+        source = '<button ARIA-LABEL="save  &amp;\nclose">x</button>'
+        same = "<button aria-label='save &#38; close'>x</button>"
+        self.assertEqual(compare(source, same, "html", "html")["differences"], [])
+        hidden = (
+            '<div hidden aria-label="old 1"><button aria-label="old 2">x</button></div>'
+            '<input style="display:none" aria-label="old 3">'
+            '<script>const s = \'<button aria-label="old 4">\';</script>'
+            '<template><button aria-label="old 5">x</button></template>'
+        )
+        self.assertEqual(compare(hidden + same, same, "html", "html")["differences"], [])
+        self.assertEqual(compare("save & close", same, "text", "html", brief=True)["differences"], [])
+        self.assertEqual(compare(same, "", "html", "html", brief=True)["differences"], [])
+
+    def test_simple_message_placeholders_stay_in_prose(self):
+        original = "Send {count} items to {first_name}."
+        revised = "Send {total} items to {first_name}."
+        result = compare(original, revised)
+        self.assertFalse(result["passed"])
+        self.assertEqual(difference(result, "placeholders")["dropped"], ["{count}"])
+        self.assertEqual(difference(result, "placeholders")["added"], ["{total}"])
+        self.assertTrue(compare(original, "For {first_name}, send {count} items.")["passed"])
+        self.assertFalse(compare(original, "Send items to {first_name}.")["passed"])
+        self.assertFalse(compare("Send items.", "Send {count} items.", brief=True)["passed"])
+        brief = "Use `{i,j}` for {count} items."
+        self.assertEqual(compare(brief, brief, "markdown", "markdown", brief=True)["differences"], [])
+        for source, format in (
+            ("`{count}`", "markdown"),
+            ("```js\nconst {count} = data\n```", "markdown"),
+            ("<code>{count}</code><style>.n{color:red}</style>", "html"),
+            ("{{count}}", "text"),
+            ("${count}", "text"),
+            ("{count, plural, one {item} other {items}}", "text"),
+            ("https://example.test/{count}", "text"),
+        ):
+            with self.subTest(source=source):
+                revised = source.replace("count", "total").replace("item", "thing")
+                result = compare(source, revised, format, format)
+                self.assertNotIn("placeholders", kinds(result))
 
     def test_changed_figures_in_every_spelling(self):
         self.check(
@@ -831,6 +903,18 @@ class CompareCLITests(unittest.TestCase):
         self.assertEqual(payload["schema_version"], 1)
         self.assertFalse(payload["passed"])
         self.assertEqual(payload["blocking"], 4)
+
+    def test_strict_reports_changed_aria_label_even_when_both_words_remain(self):
+        source = '<button aria-label="save">save or discard</button>'
+        revised = source.replace('"save"', '"discard"')
+        (self.folder / "button.html").write_text(source, "utf-8")
+        result = self.run_cli("button.html", "-", "--format", "html", "--strict", "--json", input=revised)
+        self.assertEqual(result.returncode, 1)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["blocking"], 0)
+        self.assertFalse(payload["passed"])
+        self.assertEqual(difference(payload, "aria-labels")["dropped"], ["save"])
+        self.assertEqual(difference(payload, "aria-labels")["added"], ["discard"])
 
     def test_text_report_and_stdin(self):
         result = self.run_cli("a.md", "-", "--format", "markdown", input=DRIFTED)

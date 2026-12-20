@@ -20,7 +20,10 @@ def description(skill: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("prompts", help="Print only the skill catalogue and requests")
+    prompts = commands.add_parser("prompts", help="Print only the skill catalogue and requests")
+    prompts.add_argument(
+        "--names-only", action="store_true", help="List names and paths without descriptions"
+    )
     commands.add_parser("score", help="Score a JSON object by case ID").add_argument("answers", type=Path)
     args = parser.parse_args()
     cases = json.loads(CASES.read_text(encoding="utf-8"))
@@ -29,8 +32,10 @@ def main() -> int:
         print("Choose the first skill for each request using only the catalogue below.")
         print("Use null where no specialist or suite workflow is needed.")
         print("Return a JSON object mapping each case ID to one skill name or null.")
+        print("For a skill, return only the short name after the hooman: prefix.")
         for skill in skills:
-            print(f"{skill.parent.name}: {description(skill)}")
+            entry = f"hooman:{skill.parent.name} ({skill.relative_to(ROOT).as_posix()})"
+            print(entry if args.names_only else f"{entry} {description(skill)}")
         for case in cases:
             print(f"{case['id']}. {case['request']}")
         return 0

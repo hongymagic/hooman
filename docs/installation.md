@@ -5,8 +5,8 @@ The plugin exposes seven skills. The file installer can install a selection in a
 ## ChatGPT
 
 Install `design-explore` separately to compare interactive UI alternatives.
-Download `design-explore-4.1.0.zip` from the
-[Hooman 4.1.0 release](https://github.com/hongymagic/hooman/releases/tag/v4.1.0),
+Download `design-explore-4.2.0.zip` from the
+[Hooman 4.2.0 release](https://github.com/hongymagic/hooman/releases/tag/v4.2.0),
 or run `python3 scripts/package.py` from the checkout to build
 `dist/design-explore-<version>.zip`. In [ChatGPT Skills](https://chatgpt.com/skills),
 choose **Add** and **Upload from your computer**, then select the ZIP.
@@ -50,7 +50,7 @@ node cli/hooman.mjs status --host codex --project /path/to/project
 
 Omit `--skill` on install to copy all seven skills. Repeat it to select several. Use `--global` in place of `--project DIR` for the selected host's user directory. Hosts that share a directory also share its installation. Run `node cli/hooman.mjs --help` for the full list of profiles and skill names.
 
-A project install with `--instructions` adds a short pointer to the router in the host's instruction file. Without this flag, the host can discover the skills from their descriptions. For Claude Code, an existing `AGENTS.md` receives the pointer when the project has no `CLAUDE.md`. The installation receipt records the chosen file. Removing the router removes that pointer and keeps the rest of the file.
+A project install with `--instructions` adds a short pointer to the router in the host's instruction file. Without this flag, discovery depends on the host. [Codex CLI](https://learn.chatgpt.com/docs/build-skills) lists names and locations by default from 0.176.0. For a mixed review, name `hooman` explicitly. For Claude Code, an existing `AGENTS.md` receives the pointer when the project has no `CLAUDE.md`. The installation receipt records the chosen file. Removing the router removes that pointer and keeps the rest of the file.
 
 ```sh
 node cli/hooman.mjs install --host claude --project /path/to/project --instructions
@@ -66,7 +66,7 @@ Update reads the copy of Hooman that contains the running installer. To change v
 From the source checkout, `npm pack` creates a tarball with the installer, plugin manifests and skill resources. Invoke its `hooman` executable through npm using the path to that tarball. For example:
 
 ```sh
-npm exec --package=/path/to/hooman-4.1.0.tgz -- hooman --help
+npm exec --package=/path/to/hooman-4.2.0.tgz -- hooman --help
 ```
 
 The project uses a private package manifest. The tarball works locally without a public registry release of Hooman.

@@ -181,7 +181,14 @@ string is read mid-task, beside the control or figure it describes.
   [W3C guidance on link purpose](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html)
 
 Read each string beside a neighbouring screen and in the rendered page with
-real data, including zero, one and a long name. `check.py --profile interface`
+real data, including zero, one and a long name. Compare the visible label
+and the computed accessible name with the intended action. A screenshot
+can miss a change to the name. For translated or plural messages, preserve
+argument names and exercise each branch with the project's formatter.
+[W3C accessible names](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/)
+and [ICU message formats](https://unicode-org.github.io/icu/userguide/format_parse/messages/)
+
+`check.py --profile interface`
 reads one string per line. Short labels fall below what its rules can see, so
 the comparison with existing screens is the test. The
 [GOV.UK error message guidance](https://design-system.service.gov.uk/components/error-message/)

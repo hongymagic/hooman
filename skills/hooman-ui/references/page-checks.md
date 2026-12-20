@@ -3,7 +3,7 @@
 | Surface | What to inspect |
 | --- | --- |
 | Landing page | Follow each primary link. Match its label to the destination and the claim above it to supplied evidence. Remove a section if it repeats another without helping the decision. |
-| Dashboard | Recompute the displayed totals with the selected filter and time window. Check loading, empty and partial-data states. Label the units and axes of charts. |
+| Dashboard | Recompute totals and rates with the selected filter and time window. Check loading, empty and partial-data states. Label the units and axes. Can a reader reach the same conclusion from the chart's text alternative? |
 | Search or table | Test a long name, multiple pages, zero matches and a search that fails. Return from a result and check the previous filter and position. |
 | Form | Submit a valid and an invalid entry. Check the resulting message, retained values and focus. |
 | Theme | Inspect text, icons, focus, selection, charts and disabled controls in each supported theme. |
@@ -22,6 +22,10 @@ data where available to assess the experience of visitors.
 [Web Vitals](https://web.dev/articles/vitals)
 
 ## Sources
+
+The [ONS visualisation principles](https://service-manual.ons.gov.uk/data-visualisation/guidance/principles)
+and [W3C examples for charts](https://www.w3.org/WAI/tutorials/images/complex/)
+cover the reader's question and how to convey the comparison in text.
 
 The review categories draw on Miqdad Badjuber's anti-slop UI skill and its
 web-quality references adapted from Addy Osmani. Examples and checks here

@@ -20,7 +20,10 @@ Choose three directions unless the user gives a count. Give each a short
 name that describes how it works. Change where the person starts, what
 they see first or how they make a decision. Keep the visual language
 consistent unless the user wants to compare styles. If the same clicks in
-the same order solve every version, revisit the alternatives.
+the same order solve every version of an interactive flow, revisit the
+alternatives. For a read-only report, compare how people answer a question.
+A table, a trend line and an annotated summary can support different ways
+of reading the same evidence without adding clicks.
 
 For example, someone moving an appointment could pick a date on a calendar,
 choose from the next available times or specify when they are free. Use the
@@ -55,7 +58,10 @@ with this skill alone.
 
 ## Help the user choose
 
-Try each primary path and its recovery using the same scenario. Switch
+For a report, check the answer against the underlying records in each
+variant. If a count rises while its rate falls, make both changes clear.
+Check what the reader can infer and which records the comparison excludes.
+For an action, try each primary path and its recovery using the same scenario. Switch
 away and back to check isolation. Test keyboard operation and look for
 clipping at the requested sizes. Distinguish observed behaviour from
 predictions and say which checks you could not run.

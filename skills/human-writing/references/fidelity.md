@@ -27,6 +27,8 @@ format follows its extension.
 | `links` | URLs of any scheme, `www.` addresses, email addresses, link destinations, reference links, HTML `href` and `src` | an error |
 | `code` | Inline code, fenced and indented blocks, front matter and HTML `code` or `pre` | an error |
 | `quotes` | Two or more words inside double quotation marks; block quotations in Markdown and HTML | an error |
+| `placeholders` | Simple named fields such as `{count}` in prose | an error |
+| `aria-labels` | Wording and occurrence count of non-empty HTML `aria-label` values | to review |
 | `names` | Capitalised words and words shaped like identifiers | to review |
 | `mentions` | A protected token stated more or fewer times than before | to review |
 | `negation` | Each negative with the two words after it | to review |
@@ -53,6 +55,18 @@ marked only `aria-hidden`. Scripts, styles, templates, comments and elements
 hidden with `hidden` or an inline style are left out, in HTML and in the tags a
 Markdown file carries. Line endings, trailing spaces and the way a paragraph is
 wrapped make no difference.
+
+The comparison reads each `aria-label` as a separate passage. Changing
+`Remove 3 items` to `Remove 5 items` changes a figure and the label. A change
+from `Remove` to `Archive` alone calls for review and fails `--strict`.
+The script counts labels across the document. It can miss two controls
+swapping labels. Inspect each control's computed accessible name in the
+browser, especially when it uses `aria-labelledby`.
+
+Simple placeholders keep their spelling and case. A name starts with an
+ASCII letter or underscore and can also contain digits. A line that mixes
+these fields with other braces is skipped. Check nested messages, plural
+forms and escapes with the product's formatter.
 
 Forms that say the same thing match. Numbers up to ninety-nine written as
 words equal their digits, so `three` equals `3` and `twenty-one` equals `21`.
@@ -113,8 +127,8 @@ unchanged text:
   quotations at all; they cannot be told from apostrophes.
 - Four-space indented lines are code after a blank line, except under a list
   item, where they continue the item and are compared as prose.
-- Of an element's attributes, only `href`, `src` and `alt` are compared. A
-  link definition that nothing refers to is not compared.
+- Of an element's attributes, only `href`, `src`, `alt` and `aria-label` are
+  compared. A link definition that nothing refers to is not compared.
 
 The last three kinds measure how much was rewritten. A `sentences` line names
 an original sentence that left little trace: find where its claim went, or

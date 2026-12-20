@@ -10,5 +10,17 @@
   {"id":"i","request":"Write a reply to this pull request comment explaining why we kept the timeout.","first":"human-writing"},
   {"id":"j","request":"We call the server process 'mobile'. Its nightly export drops records. Find the backend bug.","first":null},
   {"id":"k","request":"Choose the accessible text colour for these two background colours and report their contrast ratios.","first":"hooman-accessibility"},
-  {"id":"l","request":"Turn the supplied recording of our app into design notes. Identify which states you could actually observe.","first":"hooman-visual"}
+  {"id":"l","request":"Turn the supplied recording of our app into design notes. Identify which states you could actually observe.","first":"hooman-visual"},
+  {"id":"m","request":"On our metrics page, can a reader see which delivery period performed better? Review how we organise the information.","first":"hooman-ui"},
+  {"id":"n","request":"The settings page looks right. When I tab through it, the reader announces the wrong button. Diagnose that problem.","first":"hooman-accessibility"},
+  {"id":"o","request":"We moved the checkout. Compare the two supplied PNGs and quantify what shifted. Leave the app alone.","first":"hooman-visual"},
+  {"id":"p","request":"On my phone the final field slides behind the on-screen keyboard. Check the layout at the point it disappears.","first":"hooman-mobile"},
+  {"id":"q","request":"Can you improve the docstring attached to this public Python method? Preserve the doctest.","first":"hooman-comments"},
+  {"id":"r","request":"A reviewer asked us to explain this API change. Draft a short reply for the code review thread.","first":"human-writing"},
+  {"id":"s","request":"Review checkout before launch. Are the totals understandable, can I pay on a phone, and does the receipt accurately describe what was charged?","first":"hooman"},
+  {"id":"t","request":"Before we ship, walk through account recovery. Check the order of the screens, the words in each step and whether focus follows the dialog.","first":"hooman"},
+  {"id":"u","request":"Our CI image is missing Chromium. Repair the install step. Do not change the screenshots or inspect the page.","first":null},
+  {"id":"v","request":"Write a database query to count new comments per article in the last week.","first":null},
+  {"id":"w","request":"We already have the layout. Shorten these three button labels without changing the promised action.","first":"human-writing"},
+  {"id":"x","request":"A screen recording of the onboarding animation is all we have. Document the observed transitions and unobserved states for an engineer.","first":"hooman-visual"}
 ]

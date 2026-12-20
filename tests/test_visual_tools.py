@@ -9,10 +9,13 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import Mock
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 CONTRAST = SKILLS / "hooman-accessibility/scripts/contrast.py"
 VISUAL = SKILLS / "hooman-visual/scripts/visual.py"
+sys.path.insert(0, str(VISUAL.parent))
+import visual  # noqa: E402 - exercise the capture loop without a browser
 
 
 def run(script, *arguments, input_text=None):
@@ -67,6 +70,33 @@ class ContrastTests(unittest.TestCase):
 
 
 class VisualTests(unittest.TestCase):
+    def test_stable_capture_requires_a_ready_selector(self):
+        with tempfile.TemporaryDirectory() as folder:
+            result = run(VISUAL, "capture", VISUAL, Path(folder) / "unused.png", "--stable")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--stable requires --ready", result.stderr)
+
+    def test_stable_capture_requires_consecutive_matches_including_width(self):
+        page = Mock()
+        page.locator.return_value.first.is_visible.return_value = True
+        page.screenshot.side_effect = [b"a", b"b", b"a", b"a", b"a"]
+        page.evaluate.side_effect = [320, 320, 320, 480, 480]
+        self.assertEqual(visual.capture_render(page, full_page=False, ready="#loaded", stable=True),
+                         (b"a", 480, 5))
+
+    def test_stable_capture_stops_on_changing_pixels_or_lost_state(self):
+        page = Mock()
+        page.locator.return_value.first.is_visible.return_value = True
+        page.screenshot.side_effect = [b"a", b"b"] * 3
+        page.evaluate.return_value = 320
+        with self.assertRaisesRegex(ValueError, "6 screenshots"):
+            visual.capture_render(page, full_page=False, ready="#loaded", stable=True)
+        self.assertEqual(page.screenshot.call_count, 6)
+        page.screenshot.side_effect = [b"a", b"a"]
+        page.locator.return_value.first.is_visible.side_effect = [True, False]
+        with self.assertRaisesRegex(ValueError, "no longer visible"):
+            visual.capture_render(page, full_page=False, ready="#loaded", stable=True)
+
     @unittest.skipUnless(find_spec("PIL"), "visual raster extra requires Pillow")
     def test_image_measurements_threshold_and_dimension_mismatch(self):
         from PIL import Image
@@ -114,7 +144,7 @@ class VisualTests(unittest.TestCase):
             self.assertFalse((root / "incomplete").exists())
 
     @unittest.skipUnless(find_spec("playwright"), "browser extra requires Playwright")
-    def test_local_and_http_capture_of_same_page(self):
+    def test_delayed_http_result_matches_static_local_capture(self):
         from playwright.sync_api import sync_playwright
 
         with sync_playwright() as playwright:
@@ -128,18 +158,32 @@ class VisualTests(unittest.TestCase):
                 '<!doctype html><style>html{background:#367}body{margin:0;width:400px}</style>'
                 '<main>Calendar</main>', encoding="utf-8",
             )
-            def capture(target, path):
+            def capture(target, path, *options):
                 return run(VISUAL, "capture", target, path, "--width", 320, "--height", 240,
-                           "--ready", "main", "--browser", chromium)
-            local = capture(source, root / "local.png")
+                           "--browser", chromium, *options)
+            local = capture(source, root / "local.png", "--ready", "main")
             self.assertEqual(local.returncode, 0, local.stderr)
             self.assertEqual(json.loads(local.stdout)["document_width_css_px"], 400)
+            self.assertEqual(json.loads(local.stdout)["screenshots"], 1)
+            source.write_text(
+                '<!doctype html><style>html{background:#367}body{margin:0}</style>'
+                '<main>Loading</main><script>setTimeout(() => {'
+                'document.body.style.width = "400px";'
+                'document.body.innerHTML = "<main data-state=loaded>Calendar</main>";'
+                '}, 250)</script>', encoding="utf-8",
+            )
             with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=root)) as server:
                 thread = threading.Thread(target=server.serve_forever)
                 thread.start()
                 try:
-                    live = capture(f"http://127.0.0.1:{server.server_port}/", root / "live.png")
+                    live = capture(f"http://127.0.0.1:{server.server_port}/", root / "live.png",
+                                   "--ready", "main[data-state=loaded]", "--stable")
                     self.assertEqual(live.returncode, 0, live.stderr)
+                    report = json.loads(live.stdout)
+                    self.assertEqual(report["screenshots"], 2)
+                    self.assertEqual(report["document_width_css_px"], 400)
+                    self.assertTrue(report["chromium_version"])
+                    self.assertEqual(report["platform"], sys.platform)
                 finally:
                     server.shutdown()
                     thread.join()

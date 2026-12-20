@@ -6,8 +6,10 @@ license: MIT
 
 # Hooman
 
-Start with the task a person should be able to finish. For an existing
-product, inspect the nearest working screen, the product vocabulary and the
+Start with the task a person should be able to finish. For a report, that
+can be a question they need to answer. If the screen also offers an action,
+check understanding and completion separately. For an existing product,
+inspect the nearest working screen, the product vocabulary and the
 applicable project instructions. Take visual direction from the brief, a
 design system or a supplied `DESIGN.md`. When those leave a consequential
 choice open, describe the assumption or ask the owner.
@@ -40,7 +42,7 @@ Keep customer counts, testimonials, prices and benefits traceable to their
 source. Use a sample value only where the brief calls for sample data.
 
 For a review, leave the artefact intact. Give the strongest finding first
-with its location, the action affected and the evidence. A control labelled
+with its location, the effect on the reader and the evidence. A control labelled
 `Save` needs more than a screenshot showing the button. Try the action,
 reopen the item and check whether the change persisted. Use an appropriate
 fixture or local environment for actions that change state.

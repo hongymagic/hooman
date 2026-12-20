@@ -46,8 +46,14 @@ references. Leave unobserved details identified as implementation decisions.
 
 The [visual tools](references/tools.md) can inspect a raster, extract video
 frames, capture a page and compare two images. Run the commands needed for
-the requested input. Match the viewport, theme, device scale factor, font
-availability, data and scroll position before comparing renders. Record any
-allowed tolerance with its reason. Inspect the changed regions for their
-effect on the task. Report the reference, state, viewport, measured difference
-and any remaining gap. A pixel match at one width covers that capture only.
+the requested input. Match the browser, platform, viewport, theme, device
+scale factor, fonts, data and scroll position before comparing renders.
+For a regression check, use `--stable` with a `--ready` selector specific to
+the requested state. Resolve unstable captures before measuring a change.
+
+Record any allowed tolerance with its reason. Inspect changed regions for
+their effect on the task. For a working interface, check the role and
+accessible name of the main control too. A button can still look like
+`Save` after its accessible name changes to `Delete`. Report the reference,
+state, viewport, measured difference and any remaining gap. A pixel match
+at one width covers that capture only.

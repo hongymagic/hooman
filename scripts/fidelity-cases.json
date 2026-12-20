@@ -97,5 +97,29 @@
     "fact": "https://example.org/ops/status",
     "altered": "https://example.org/ops/history",
     "expect": ["links", "error"]
+  },
+  {
+    "id": "accessible-quantity",
+    "source": "Check the selected files. <button aria-label=\"{fact}\">Delete</button>",
+    "revision": "Review your selection. <button aria-label=\"{fact}\">Delete</button>",
+    "fact": "Delete 1 file",
+    "altered": "Delete 5 files",
+    "expect": ["numbers", "error"]
+  },
+  {
+    "id": "accessible-action",
+    "source": "Choose an action. <button aria-label=\"{fact}\">Save</button>",
+    "revision": "Choose what to do next. <button aria-label=\"{fact}\">Save</button>",
+    "fact": "Save changes",
+    "altered": "Discard changes",
+    "expect": ["aria-labels", "review"]
+  },
+  {
+    "id": "message-field",
+    "source": "There are {{count}} files in {fact}.",
+    "revision": "{fact} contains {{count}} files.",
+    "fact": "{folder}",
+    "altered": "{directory}",
+    "expect": ["placeholders", "error"]
   }
 ]

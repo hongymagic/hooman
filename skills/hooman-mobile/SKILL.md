@@ -25,6 +25,17 @@ within that region and make the surrounding text reflow. Check that the
 region is reachable with a keyboard and that a reader can associate each
 value with its heading. [WCAG reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)
 
+## Enlarged text
+
+Check [text resizing](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html)
+up to 200% without losing content or controls. Separately, apply the
+[text spacing overrides](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html)
+together where the script supports them. Use 1.5 times the font size for
+line height, 2em after paragraphs, 0.12em between letters and 0.16em
+between words. These are test settings. A fixed-height error message can
+lose its second line while the page still fits. Trigger the error, read
+the complete message and correct the entry under each condition.
+
 ## Controls and navigation
 
 Try the task with touch and without hover. Test the menu's accessible name,

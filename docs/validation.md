@@ -11,6 +11,44 @@ under [Plain style](#plain-style-21-november-2026). The test suite lives in
 python3 scripts/verify.py
 ```
 
+## Writing checks, 20 December 2026
+
+We ran the same [14 comparison cases](../scripts/fidelity-cases.json)
+through the 4.1.0 and 4.2.0 command lines. The three new cases change a
+quantity in a button's accessible label, replace a label's verb or rename
+a message field. Each change occurs once in the original wording and
+once in a rewrite. Version 4.1.0 missed all six. Version 4.2.0 reported
+the two verb changes for review and blocked the other four.
+
+| Expected result | 4.1.0 | 4.2.0 |
+| --- | ---: | ---: |
+| Accept the unchanged source | 14/14 | 14/14 |
+| Accept a faithful rewrite | 14/14 | 14/14 |
+| Identify a planted change in the original wording | 11/14 | 14/14 |
+| Identify the same change inside a rewrite | 11/14 | 14/14 |
+
+The Markdown checks now recognise [underlined headings](https://spec.commonmark.org/0.31.2/#setext-headings).
+Three endpoint headings such as `GET /users` triggered a blocking pitch
+finding in 4.1.0 when marked with hashes. They pass in both forms in
+4.2.0. Three promotional headings blocked in both forms. The checker
+also counts an inline command at the start of a sentence when measuring
+particulars.
+
+The first calibration run flagged a Django overview because several
+instructions addressed the reader. The final rule distinguishes recognised
+procedure steps from invitations. With the same thresholds, the share
+of documents with a blocking finding stayed the same across all eight
+pinned sets (703 human documents and 600 model continuations).
+
+| Pinned set | Blocking share in both versions | Reviews per 1,000 words in 4.1.0 | Reviews per 1,000 words in 4.2.0 |
+| --- | ---: | ---: | ---: |
+| Technical documents (65) | 16.9% | 3.39 | 3.48 |
+| Older documents (38) | 7.9% | 1.85 | 1.99 |
+
+The remaining six sets had the same review rates. The calibration
+measures how often the rules fire. The [skill review](skill-review.md)
+records separate tests of the copy and the rendered interface.
+
 ## Editorial checks, 11 December 2026
 
 The prose calibration produced the same per-rule counts and blocking rates

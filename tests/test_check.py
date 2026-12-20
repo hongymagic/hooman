@@ -473,6 +473,72 @@ The **lint** and the **scan** and the **pack** and the **ship** stages stayed.
         )
         self.assertTrue(allowed["passed"])
 
+    def test_http_endpoint_headings_are_labels(self):
+        page = (
+            "## GET /users\n\n## GET /users/{id}\n\n## GET /orders?status=open\n\n"
+            "GET /payments\n---\n\n## GET `/invoices`\n\n## GET https://example.test/list"
+            "\n\n## GET <https://api.example.org/items>"
+            "\n\n## GET **/items**\n\n## GET _/teams_"
+        )
+        self.assertEqual(audit(page, "markdown")["findings"], [])
+        pitches = "## Get started\n\n## GET A QUOTE\n\n## GET /orders for your team"
+        self.assertIn("pitch.headings", rules(audit(pitches, "markdown"), "error"))
+
+    def test_underlined_and_hash_headings_give_the_same_findings(self):
+        underlined = (
+            "Harbour\n===\n\nTry it with\nyour team\n---\n"
+            "  Why Harbour\n  --  \n\n**Get a quote**\n-\n\nPricing\n---\n" + PLAIN
+        )
+        hashes = (
+            "# Harbour\n\n## Try it with your team\n\n## Why Harbour\n\n"
+            "## **Get a quote**\n\n## Pricing\n" + PLAIN
+        )
+        expected = audit(hashes, "markdown")
+        result = audit(underlined, "markdown")
+        self.assertCountEqual(
+            [(f["rule"], f["text"]) for f in result["findings"]],
+            [(f["rule"], f["text"]) for f in expected["findings"]],
+        )
+        self.assertEqual(result["stats"]["sentences"], expected["stats"]["sentences"])
+        self.assertEqual(
+            [
+                (f["line"], f["column"])
+                for f in result["findings"]
+                if f["rule"] == "pitch.heading"
+            ],
+            [(4, 1), (7, 3), (10, 3)],
+        )
+        steps = "Install\n===\nConfigure the bucket\n---\nRun it\n---"
+        finding = audit(steps, "markdown")["findings"][0]
+        self.assertEqual(finding["text"], "2 of 2 subheadings are instructions")
+
+    def test_underlines_do_not_turn_other_blocks_into_headings(self):
+        source = (
+            "Try it\n\n---\n\n- Get a quote\n---\n\n# Title\n---\n\n"
+            "```\nWhy Harbour\n---\n```\n\n> Get started\n---\n\nTry it\n***"
+        )
+        result = audit(source, "markdown")
+        self.assertNotIn("pitch.heading", rules(result))
+        self.assertIn("formatting.rules", rules(result))
+        for line in ("–", "--- `code`", "---<!-- note -->", "    ---"):
+            with self.subTest(line=line):
+                result = audit(f"Why Harbour\n{line}", "markdown")
+                self.assertNotIn("pitch.heading", rules(result))
+        for format in ("text", "html"):
+            self.assertNotIn("pitch.heading", rules(audit("Why Harbour\n---", format)))
+
+    def test_procedure_steps_can_address_the_reader(self):
+        for template in ("## {}", "{}\n---"):
+            with self.subTest(template=template):
+                steps = ("Design your model", "Write your views", "Configure your site")
+                page = "\n\n".join(template.format(step) for step in steps)
+                self.assertEqual(
+                    rules(audit(page, "markdown")), ["formatting.instructions"]
+                )
+                pitches = ("Get your copy", "Try it with your team", "Create your future!")
+                page = "\n\n".join(template.format(pitch) for pitch in pitches)
+                self.assertIn("pitch.headings", rules(audit(page, "markdown"), "error"))
+
     def test_instruction_headings_are_advisory(self):
         steps = "# tidewatch\n\n## Install\n\n## Configure the bucket\n\n## Run it\n\n" + PLAIN
         result = audit(steps, "markdown")
@@ -520,6 +586,30 @@ The **lint** and the **scan** and the **pack** and the **ship** stages stayed.
         self.assertEqual(audit(listed, "markdown")["stats"]["particulars_percent"], 0)
         # Fewer than twelve counted sentences is too few to judge a share.
         self.assertNotIn("particulars.share", rules(audit(general, "markdown")))
+
+    def test_particulars_include_inline_code_at_sentence_edges(self):
+        for sentence in (
+            "`make build` builds the local binary.",
+            "Run `make build` for local builds.",
+            "To build locally run `make build`",
+        ):
+            with self.subTest(sentence=sentence):
+                page = "\n\n".join([sentence] * 12)
+                result = audit(page, "markdown")
+                self.assertEqual(result["stats"]["particulars_percent"], 100)
+                self.assertNotIn("particulars.share", rules(result))
+        for source in (
+            "The files stay here. `make build` Builds the local binary.",
+            "The files stay here.\n\n`make build` builds the local binary.",
+            "The files stay here.\n\n```\nmake build\n```\n\nRun `make build` for local builds.",
+        ):
+            with self.subTest(source=source):
+                stats = audit(source, "markdown")["stats"]
+                self.assertEqual(stats["particulars_percent"], 50)
+        for margin in (" <!-- `example` --> ", "~~`deleted`~~ "):
+            with self.subTest(margin=margin):
+                result = audit(margin + "The files stay here.", "markdown")
+                self.assertEqual(result["stats"]["particulars_percent"], 0)
 
     def test_soft_line_breaks_join_sentences(self):
         wrapped = "The hard part wasn't the\npipelines. It was the secrets."

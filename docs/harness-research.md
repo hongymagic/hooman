@@ -1,6 +1,8 @@
 # Agent harness research
 
-Reviewed 12 December 2026 for the Hooman suite rebuild. The relevant design
+Reviewed 12 December 2026 for the Hooman suite rebuild. The
+[20 December review](skill-review.md) adds a test with skill names alone
+and checks how readers interpret a report. The original design
 choices were what every session should read, how a host selects a specialist,
 and what evidence lets a second person check the result.
 
@@ -52,24 +54,27 @@ and [Anthropic skill evaluations](https://claude.com/resources/articles/improvin
 
 ## Selection cases
 
-From the repository root, print the public catalogue and twelve requests.
-Give just that output to a fresh session. Save its JSON answer and run the
-second command. The scorer prints each disagreement and exits non-zero for
-an incorrect selection.
+From the repository root, print the public catalogue and 24 requests.
+Give only the first command's output to a fresh session. Save its JSON
+answer as `full.json`. Repeat with the second command in a separate session
+and save its answer as `names.json`. The scorer prints each disagreement
+and exits non-zero for an incorrect selection.
 
 ```sh
 python3 scripts/evaluate_routing.py prompts
-python3 scripts/evaluate_routing.py score answers.json
+python3 scripts/evaluate_routing.py prompts --names-only
+python3 scripts/evaluate_routing.py score full.json
+python3 scripts/evaluate_routing.py score names.json
 ```
 
 The cases include a mixed sign-up review, a reply to a pull request comment,
-and a backend service called `mobile`. Two requests should use ordinary
-engineering tools. The exercise measures the model's first choice from
-descriptions. Actual host invocation, helper execution and user-visible
+and a backend service called `mobile`. Four requests should use ordinary
+engineering tools. The exercise measures the model's first choice with
+and without descriptions. Actual host invocation, helper execution and user-visible
 results require separate checks.
 
 On 12 December 2026, a fresh Codex reviewer chose the expected skill or
-ordinary tooling for all twelve requests. It received only the printed
+ordinary tooling for all twelve original requests. It received only the printed
 catalogue and prompts. As controls, changing one answer scored 11/12 and
 removing one answer caused the scorer to reject the submission.
 

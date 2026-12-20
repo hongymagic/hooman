@@ -132,12 +132,17 @@ never count towards `density.signals`: whether a bold label is decoration or
 structure depends on the document, which the checker cannot see. Brevity,
 evidence, particulars and allowed findings also stay out of the count.
 
-A heading reported as `pitch.heading` is one finding: a benefit or a call
-inside it is not reported again. The particulars count takes sentences of four
-words or more in paragraphs and list items. A sentence carries a particular
-when it holds a digit, an acronym, a capitalised word after its first, a
-quotation, inline code or a link. A list number and the capital that opens a
-sentence do not count.
+In Markdown, headings can start with hashes or have an underline of `=` or
+`-` characters. A request such as `GET /users` labels an endpoint. A recognised
+instruction such as `Configure your site` can address the reader without
+counting as a pitch. When `pitch.heading` applies, the checker counts the
+heading once, including any benefit or call inside it.
+
+The checker counts particulars in sentences of four words or more in
+paragraphs and list items. A sentence carries a particular when it holds a
+digit, an acronym, a capitalised word after its first, a quotation, inline
+code or a link. A list number and the capital that opens a sentence do not
+count.
 
 When `inflation.tails` fires, every trailing clause is listed as an
 `inflation.tail` finding. Below the threshold only the glossing verbs are

@@ -10,7 +10,7 @@ installed individually.
 | --- | --- |
 | [hooman](skills/hooman/SKILL.md) | A build or review spanning several of the areas below |
 | [human-writing](skills/human-writing/SKILL.md) | Prose, product claims, interface strings and edits that must preserve facts |
-| [hooman-ui](skills/hooman-ui/SKILL.md) | Component choice, visual hierarchy, interaction states and design direction |
+| [hooman-ui](skills/hooman-ui/SKILL.md) | Component choice, report comprehension, visual hierarchy and interaction states |
 | [hooman-accessibility](skills/hooman-accessibility/SKILL.md) | Keyboard operation, accessible names, focus and colour contrast |
 | [hooman-mobile](skills/hooman-mobile/SKILL.md) | Reflow, touch, zoom, virtual keyboards and orientation changes |
 | [hooman-visual](skills/hooman-visual/SKILL.md) | Visual references, viewport measurements, design notes and render comparisons |
@@ -36,9 +36,9 @@ The seven shared skills work as before.
 
 ## Installation
 
-Hooman 4.1.0 includes the seven-skill plugin, standalone writing and
+Hooman 4.2.0 includes the seven-skill plugin, standalone writing and
 design-explore skills, and SHA-256 checksums for all three ZIPs.
-[Download Hooman 4.1.0](https://github.com/hongymagic/hooman/releases/tag/v4.1.0)
+[Download Hooman 4.2.0](https://github.com/hongymagic/hooman/releases/tag/v4.2.0)
 
 To install the published plugin in Codex or Claude Code, use the commands
 for that host. The marketplace reads the default branch. For an exact
@@ -80,8 +80,9 @@ skill uploads, use the writing ZIP for writing alone.
 ## Writing tools
 
 The checker reports phrasing and structure. The comparison reports changed
-figures, names, links, quotations and other details that need checking. Both
-work locally with the Python standard library. The optional second-model
+figures, names, links, quotations, HTML `aria-label` values and simple message
+fields such as `{count}`. Both work locally with the Python standard
+library. The optional second-model
 editor uses an installed, signed-in Codex or Claude CLI.
 
 ```sh
@@ -113,12 +114,17 @@ python3 skills/hooman-visual/scripts/visual.py --help
 The contrast helper also accepts stdio MCP requests. The visual helper uses
 Pillow for raster measurements, Playwright with Chromium for browser captures,
 and ffmpeg for recording frames. The visual skill lists the inputs and
-prerequisites for each operation.
+prerequisites for each operation. For visual regression checks,
+[`capture --stable`](skills/hooman-visual/references/tools.md#browser-captures)
+requires a `--ready` selector for the intended state and waits for two
+consecutive screenshots and document widths to match.
 
 ## Evidence and verification
 
-The [harness research](docs/harness-research.md) records the Anthropic and
-OpenAI findings, the seven-area upstream comparison and the routing cases.
+The [December skill review](docs/skill-review.md) covers discovery with
+and without descriptions, report comprehension and checks for changes
+that screenshots miss. The [harness research](docs/harness-research.md)
+explains how to repeat the routing and browser exercises.
 The [writing evidence](docs/evidence.md) and [validation notes](docs/validation.md)
 record the corpora, measured effects and limitations of the writing tools.
 

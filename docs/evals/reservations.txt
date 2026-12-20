@@ -1,0 +1,9 @@
+I run a library service. We need a small reservations panel for our monthly report to branch managers. What should the first screen show? Give me the exact content and layout and one way to check the design, in 120 words or less. No code.
+
+The report uses a white page, green headings and plain tables. We've received this complete extract.
+
+Month | Collected | Expired | Still waiting
+August | 90 | 60 | 0
+September | 80 | 20 | 6
+
+Our collection rate covers closed reservations only. We have no data on why a reservation expired.

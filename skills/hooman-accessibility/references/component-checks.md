@@ -4,6 +4,8 @@
 | --- | --- | --- |
 | Link or button | Reach it with Tab and activate it with its native keys. Inspect its role and accessible name. | The name identifies the target or action in context. Activation produces the same result as a pointer. |
 | Form field | Inspect its label, enter an invalid value, submit and correct it. | The field has a persistent accessible name. The error identifies the field and explains the correction. |
+| Sign-in | Try a password manager and paste a complete one-time code, including into segmented inputs. | Each authentication step offers a way through without relying on memory or transcription, subject to the [exceptions in 3.3.8](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html). |
+| Multi-step form | Use the same address for shipping and billing. | The site fills in the earlier entry or offers it for selection, unless an [exception in 3.3.7](https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html) applies. Browser autofill alone is insufficient. |
 | Dialog | Open it with the keyboard, traverse the controls in both directions and dismiss it. | The dialog has a name. Focus enters it, remains inside while modal and returns to an appropriate control. |
 | Tabs | Try the arrow keys and Tab with the tablist focused. | Selection, focus and the displayed panel follow the component's activation model. |
 | Async update | Trigger a save, failure and retry. Listen to the result. | Assistive technology can perceive the outcome without focus jumping on every update. |
