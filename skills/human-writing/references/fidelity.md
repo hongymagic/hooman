@@ -28,12 +28,14 @@ format follows its extension.
 | `code` | Inline code, fenced and indented blocks, front matter and HTML `code` or `pre` | an error |
 | `quotes` | Two or more words inside double quotation marks; block quotations in Markdown and HTML | an error |
 | `placeholders` | Simple named fields such as `{count}` in prose | an error |
-| `aria-labels` | Wording and occurrence count of non-empty HTML `aria-label` values | to review |
+| `aria-labels` | HTML `aria-label` values and text referenced by `aria-labelledby`, by control ID where available | to review |
+| `button-captions` | Visible button wording and which control carries it | to review |
 | `names` | Capitalised words and words shaped like identifiers | to review |
 | `mentions` | A protected token stated more or fewer times than before | to review |
 | `negation` | Each negative with the two words after it | to review |
 | `modality` | Counts of words such as `may`, `must`, `if`, `only`, `until` | to review |
 | `bounds` | A limit or approximation immediately before a number, paired with that number | to review |
+| `rates` | A price and its stated payment period, including a unit such as a seat | to review |
 | `headings` | Markdown headings | to review |
 | `typography` | Counts of curly quotation marks, em dashes and en dashes | to review |
 | `sentences` | Original sentences with under half their content words left anywhere in the revision | to review |
@@ -56,12 +58,21 @@ hidden with `hidden` or an inline style are left out, in HTML and in the tags a
 Markdown file carries. Line endings, trailing spaces and the way a paragraph is
 wrapped make no difference.
 
-The comparison reads each `aria-label` as a separate passage. Changing
-`Remove 3 items` to `Remove 5 items` changes a figure and the label. A change
-from `Remove` to `Archive` alone calls for review and fails `--strict`.
-The script counts labels across the document. It can miss two controls
-swapping labels. Inspect each control's computed accessible name in the
-browser, especially when it uses `aria-labelledby`.
+The comparison reads button text and the `value` caption of `input` elements
+of type `submit`, `reset` and `button`. Other input values and a `button`
+element's submitted value stay out of the comparison. Changing `Pay $25` to
+`Pay $52` changes a figure. Changing `remove` to `archive` alone calls for
+review and fails `--strict`. In `--brief` mode a draft may put the supplied
+facts into new button wording.
+
+The script reads each `aria-label` as a separate passage and follows
+`aria-labelledby` to text in the same document, in the order given.
+Referenced text can supply a name even when hidden. The comparison uses
+matching IDs, then form field names, to keep each label with its control.
+Distinct button captions can also distinguish controls. Otherwise it
+compares wording and counts across the document. Check the computed role
+and name in a browser. A static reader can miss swaps between identical
+buttons, stylesheet rules and names set by scripts.
 
 Simple placeholders keep their spelling and case. A name starts with an
 ASCII letter or underscore and can also contain digits. A line that mixes
@@ -91,6 +102,14 @@ The comparison keeps the original scale, so a conversion from hours to minutes
 needs review even when the arithmetic is correct. `An hour` can stand in for
 `one hour`. Without an explicit count on either side, `once a day` can
 become `daily` without a number finding.
+
+A `rates` entry pairs a symbol-prefixed amount with the period beside it.
+`$25/month`, `$25 a month` and `$25 monthly` match. Changing that price
+to `$25 per year` calls for review even if another price still says
+`per month`. The same check covers `A$50 per seat per year` and
+`A$50/seat/yr`. In `$25/month billed annually` the check keeps both periods.
+Read terms stated elsewhere separately. In `--brief` mode only new
+combinations appear.
 
 A year-first date is compared as a whole. Swapping `2026-03-04` to
 `2026-04-03` changes the date even though every digit survives.
@@ -127,11 +146,13 @@ unchanged text:
   quotations at all; they cannot be told from apostrophes.
 - Four-space indented lines are code after a blank line, except under a list
   item, where they continue the item and are compared as prose.
-- Of an element's attributes, only `href`, `src`, `alt` and `aria-label` are
-  compared. A link definition that nothing refers to is not compared.
+- Other attributes such as `placeholder` can change without a finding.
+  A link definition that nothing refers to is not compared.
 
-The last three kinds measure how much was rewritten. A `sentences` line names
-an original sentence that left little trace: find where its claim went, or
+The last three kinds measure how much was rewritten. The length check
+accepts a change in word count due solely to an equivalent rate spelling.
+A `sentences` line names an original sentence that left little trace.
+Find where its claim went, or
 confirm it asserted nothing. A `vocabulary` line means the edit replaced much
 of the wording, which is where claims go missing unnoticed. A `length` line
 means the text shrank or grew past the limits in the table: check a large cut

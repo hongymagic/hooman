@@ -39,8 +39,10 @@ def check_candidate(
         return f"expected errors {sorted(expected_errors)}, got {sorted(errors)} (exit {run.returncode})"
     if expected and expected not in findings:
         return f"missing {expected}, got {sorted(findings)}"
-    if expected is None and ("bounds", "review") in findings:
-        return "faithful quantity flagged for bounds review"
+    if expected is None:
+        for kind in ("bounds", "rates", "button-captions", "aria-labels"):
+            if (kind, "review") in findings:
+                return f"faithful rewrite flagged for {kind} review"
     return None
 
 

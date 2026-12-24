@@ -43,20 +43,55 @@ python3 scripts/visual.py capture ./index.html result.png --ready 'main[data-sta
 ```
 
 The browser starts a fresh context at one device pixel per CSS pixel. The
-result records theme, viewport and document width. Use the width difference
+result records theme, viewport and document width. A narrow viewport alone
+does not emulate a phone's browser or scaling. Use the width difference
 to investigate horizontal overflow. Use `--full-page` for the entire page or
 `--browser PATH` to select an installed Chromium executable. The helper asks
 for reduced motion and disables animations during the capture. For motion
 or keyboard behaviour, exercise the page separately.
 
-By default the helper takes one screenshot. For a regression check, choose
-a `--ready` selector that appears when the intended data is visible. An
-empty `main` can appear while results are still loading. With `--stable`,
-the helper waits for the selector and takes up to six screenshots. It
-allows five seconds per screenshot and waits 100 ms between attempts.
-Two consecutive PNGs and document widths must match. The helper checks
-the selector after each sample. If it disappears or the samples never
-match, capture exits 2 and leaves the output path untouched.
+By default the helper takes one screenshot. Choose a `--ready` selector
+that identifies one element in the requested state. An empty `main` can
+appear while results are still loading. With `--stable`, the helper waits
+for the element and takes up to six screenshots. It allows five seconds
+per screenshot and waits 100 ms between attempts. Two consecutive PNGs,
+document widths and measurements of the element must match.
+
+### Capture area
+
+```sh
+python3 scripts/visual.py capture invoices.html balance.png --ready '#balance' --scroll-into-view --stable
+```
+
+`ready.box_css_px` gives the element's left edge, top edge, width and
+height relative to the image. `ready.fraction` gives the share of its
+box inside the capture after clipping. A value of 1 means the whole box
+fits. Check which text appears when the fraction is smaller. An overlay
+can still obscure the element. Inspect the image for that separately.
+
+With `--full-page`, the capture extends beyond the viewport. A list with
+its own scrollbar still clips its rows. The helper preserves the starting
+position unless you request `--scroll-into-view`. That option scrolls the
+`--ready` element into view before sampling. Record both states if the
+review concerns discoverability.
+
+### Control names
+
+```sh
+python3 scripts/visual.py capture checkout.html pay.png --ready '#pay' --stable --control '#pay' button 'Pay $25'
+```
+
+Repeat `--control SELECTOR ROLE NAME` for each control. Choose a unique
+selector independent of the name, such as the control's ID. Use the same
+expected role and name from the task on both captures. The helper checks
+the exact name on that element with Playwright after every sample. It
+reports both sides of a label swap even if the images match. The result
+lists the selectors under `verified_controls`. Test activation and
+screen-reader speech separately.
+
+If the ready element disappears or falls entirely outside the capture,
+a control check fails or the samples never match, capture exits 2 and
+leaves the output path untouched.
 
 Check the reported screenshot count, Chromium version and platform for
 both captures. Matching samples only describe that interval. A delayed

@@ -106,6 +106,66 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(difference(result, "mentions")["note"], "January 2 to 1")
         self.assertEqual(difference(result, "mentions")["severity"], "review")
 
+    def test_payment_periods_stay_with_their_amounts(self):
+        source = "Basic costs $25 per month. Plus costs $75 a year."
+        swapped = "Basic costs $25 a year. Plus costs $75/month."
+        for brief in (False, True):
+            with self.subTest(brief=brief):
+                result = compare(source, swapped, brief=brief)
+                self.assertEqual(result["blocking"], 0)
+                change = difference(result, "rates")
+                self.assertEqual(change["severity"], "review")
+                self.assertEqual(change["dropped"], [] if brief else ["$25 per month", "$75 a year"])
+                self.assertEqual(change["added"], ["$25 a year", "$75/month"])
+        self.assertIn("rates", kinds(compare("$25/month", "$25")))
+        self.assertIn("rates", kinds(compare("$25", "$25 a year", brief=True)))
+        self.assertNotIn("rates", kinds(compare("$25/month", "$25", brief=True)))
+        self.assertIn("rates", kinds(compare("$25/month, $25/month", "$25/month, $25")))
+        self.assertNotIn("rates", kinds(compare("$25/month", "$25/month, $25/month", brief=True)))
+
+    def test_payment_period_spellings_and_boundaries(self):
+        for before, after in (
+            ("$25 a month", "$25/month"),
+            ("One month costs $25 a month.", "One month costs $25 per month."),
+            ("US$1,500.50 per year", "US$1500.50 annually"),
+            ("£35.50 / month", "£35.50 monthly"),
+            ("€9\u00a0per\u202fuser per month", "€9/user/mo"),
+            ("**$25** per\nmonth", "$25 / month"),
+            ("$25 a month ago", "$25 a year ago"),
+            ("$25 a month earlier", "$25 a year earlier"),
+            ("$25 per order", "$25 each"),
+            ("$25\n\nper year", "$25\n\nper month"),
+            ("<div hidden>$25/year</div>", ""),
+            ("https://example.org/$25/year", "https://example.org/$25/month"),
+            ("<code>$25/year</code>", "<code>$25/month</code>"),
+        ):
+            with self.subTest(before=before):
+                self.assertNotIn("rates", kinds(compare(before, after, "markdown", "markdown")))
+        for before, after in (
+            ("$25 a month", "$25 a year"),
+            ("$25 per month before tax", "$25 per year before tax"),
+            ("$25/month after 30 days", "$25/year after 30 days"),
+            ("$25 a month after the trial", "$25 a year after the trial"),
+            ("$25 a month billed annually", "$25 a month billed monthly"),
+            ("$25, billed monthly", "$25, billed annually"),
+            ("A$25/month billed annually", "A$25/year billed annually"),
+            ("$10 per seat per month", "$10 per seat per year"),
+            ("€1,250.00/user/mo", "€1,250.00/user/yr"),
+            ("£25 weekly", "£25 monthly"),
+            ("$25/month", "$25/quarter"),
+            ('<input type=button value="Pay $25 a month">', '<input type=button value="Pay $25 a year">'),
+        ):
+            with self.subTest(before=before):
+                self.assertIn("rates", kinds(compare(before, after, "markdown", "markdown")))
+
+    def test_short_rate_aliases_do_not_trigger_length_or_caption_warnings(self):
+        for template in ("{}", "Pay {}", '<input type=submit value="Pay {}">', "<button>Pay {}</button>"):
+            short, long = template.format("$25/month"), template.format("$25 per month")
+            for before, after in ((short, long), (long, short)):
+                with self.subTest(before=before, after=after):
+                    self.assertEqual(compare(before, after, "html", "html")["differences"], [])
+        self.assertIn("length", kinds(compare("$25/month", "Pay $25 per month with a deposit.")))
+
     def test_bounds_stay_with_their_figures(self):
         original = "Accept fewer than 10 requests but more than 20 replies."
         rewrite = "Accept more than 10 requests but fewer than 20 replies."
@@ -507,6 +567,112 @@ class SecondReviewTests(unittest.TestCase):
         self.assertEqual(compare(hidden + same, same, "html", "html")["differences"], [])
         self.assertEqual(compare("save & close", same, "text", "html", brief=True)["differences"], [])
         self.assertEqual(compare(same, "", "html", "html", brief=True)["differences"], [])
+
+    def test_button_input_captions_protect_the_same_facts_as_button_text(self):
+        for kind, original, revised, finding in (
+            ("submit", "Pay &#36;25", "Pay $52", "numbers"),
+            ("BUTTON", "Apply 10%", "Apply 15%", "numbers"),
+            ("reset", "Restore {count}", "Restore {total}", "placeholders"),
+            ("&#x73;ubmit", "Book 2026-03-04", "Book 2026-04-03", "dates"),
+        ):
+            for fmt in ("html", "markdown"):
+                with self.subTest(kind=kind, fmt=fmt):
+                    field = f'<INPUT disabled aria-label="Confirm" TYPE="{kind}" value="{{}}">'
+                    result = compare(field.format(original), field.format(revised), fmt, fmt)
+                    self.assertEqual(difference(result, finding)["severity"], "error")
+        button = '<button value="data">Pay $25</button>'
+        submit = '<input value="Pay &#36;25" type=SUBMIT>'
+        self.assertEqual(compare(button, submit, "html", "html")["differences"], [])
+        self.assertIn("mentions", kinds(compare(submit * 2, submit, "html", "html")))
+
+    def test_only_exposed_button_captions_count_as_text(self):
+        for field in (
+            '<input value="data $25">',
+            '<input type="submit " value="data $25">',
+            '<input type=password type=submit value="data $25">',
+            '<input type=text value="data $25">',
+            '<input type=hidden value="data $25">',
+            '<input type=hidden aria-labelledby=cost><span id=cost hidden>data $25</span>',
+            '<input type=checkbox value="data $25">',
+            '<input type=radio value="data $25">',
+            '<button value="data $25">Save</button>',
+            '<input type=submit hidden value="data $25">',
+            '<div style="display:none"><input type=button value="data $25"></div>',
+            '<template><input type=reset value="data $25"></template>',
+        ):
+            with self.subTest(field=field):
+                result = compare(field, field.replace("25", "52"), "html", "html")
+                self.assertEqual(result["differences"], [])
+
+    def test_caption_wording_and_price_assignment(self):
+        for before, after in (
+            ('<input type=button value=remove>', '<input type=button value=archive>'),
+            ('<input type=button value="Renew $25"><input type=button value="Cancel $10">',
+             '<input type=button value="Renew $10"><input type=button value="Cancel $25">'),
+        ):
+            with self.subTest(before=before):
+                result = compare(before, after, "html", "html")
+                self.assertEqual(difference(result, "button-captions")["severity"], "review")
+
+    def test_control_id_keeps_the_name_attached_when_controls_move(self):
+        for field, kind in (
+            ('<button id="{}" aria-label="{}">Pay</button>', "aria-labels"),
+            ('<input id="{}" type=submit value="{}">', "button-captions"),
+            ('<button id="{}">{}</button>', "button-captions"),
+        ):
+            with self.subTest(field=field):
+                first, second = field.format("now", "Pay $25"), field.format("later", "Pay $52")
+                source = first + second
+                self.assertEqual(compare(source, second + first, "html", "html")["differences"], [])
+                swapped = field.format("now", "Pay $52") + field.format("later", "Pay $25")
+                result = compare(source, swapped, "html", "html")
+                change = difference(result, kind)
+                self.assertEqual(change["severity"], "review")
+                self.assertIn("#now", str(change["added"]))
+                self.assertIn("#later", str(change["added"]))
+        buy = '<button id=a aria-label="Buy">Buy</button>'
+        sell = '<button id=b aria-label="Sell">Sell</button>'
+        self.assertEqual(compare(buy + sell, sell + buy, "html", "html")["differences"], [])
+
+    def test_referenced_names_include_hidden_text_in_id_order(self):
+        button = '<button id=pay aria-labelledby="verb price">Go</button>'
+        verb = '<span id=verb hidden>Pay</span>'
+        price = '<span hidden id=price><strong>&#36;25</strong></span>'
+        for fmt in ("html", "markdown"):
+            with self.subTest(fmt=fmt):
+                source = verb + button + price
+                self.assertEqual(compare(source, price + button + verb, fmt, fmt)["differences"], [])
+                changed = compare(source, source.replace("25", "52"), fmt, fmt)
+                self.assertEqual(difference(changed, "numbers")["added"], ["$52"])
+                switched = compare(source, source.replace("verb price", "price verb"), fmt, fmt)
+                self.assertIn("aria-labels", kinds(switched))
+                for unused in ("", "<div hidden>" + button + "</div>", "<template>" + button + "</template>"):
+                    hidden = unused + price
+                    self.assertEqual(compare(hidden, "", fmt, fmt)["differences"], [])
+
+    def test_reassigned_names_with_one_explicit_label_or_no_ids(self):
+        for first, second in (
+            ("<button id=a{}>Go</button>", "<button id=b{}>Go</button>"),
+            ("<input id=a{}>", "<input id=b{}>"),
+            ("<button name=pay{}>Go</button>", "<button name=hold{}>Go</button>"),
+            ("<button{}>Pay</button>", "<button{}>Hold</button>"),
+        ):
+            with self.subTest(first=first):
+                name = ' aria-label="Pay now"'
+                before = first.format(name) + second.format("")
+                after = first.format("") + second.format(name)
+                self.assertIn("aria-labels", kinds(compare(before, after, "html", "html")))
+                reordered = second.format("") + first.format(name)
+                self.assertNotIn("aria-labels", kinds(compare(before, reordered, "html", "html")))
+
+    def test_hidden_label_and_hidden_child_have_different_scope(self):
+        source = ('<span id=fee>Pay<span hidden> $25</span></span>'
+                  '<button aria-labelledby=fee>Go</button>')
+        self.assertEqual(compare(source, source.replace("25", "52"), "html", "html")["differences"], [])
+        hidden = source.replace("id=fee", "id=fee hidden")
+        result = compare(hidden, hidden.replace("25", "52"), "html", "html")
+        self.assertEqual(difference(result, "numbers")["added"], ["$52"])
+        self.assertEqual(difference(result, "aria-labels")["added"], ["Pay $52"])
 
     def test_simple_message_placeholders_stay_in_prose(self):
         original = "Send {count} items to {first_name}."
@@ -915,6 +1081,16 @@ class CompareCLITests(unittest.TestCase):
         self.assertFalse(payload["passed"])
         self.assertEqual(difference(payload, "aria-labels")["dropped"], ["save"])
         self.assertEqual(difference(payload, "aria-labels")["added"], ["discard"])
+
+    def test_only_strict_fails_a_review_of_the_payment_period(self):
+        (self.folder / "price.txt").write_text("$12.50 per month", "utf-8")
+        for args, status in (([], 0), (["--strict"], 1)):
+            result = self.run_cli("price.txt", "-", "--json", *args, input="$12.50 per year")
+            self.assertEqual(result.returncode, status, result.stderr)
+            payload = json.loads(result.stdout)
+            self.assertEqual(payload["blocking"], 0)
+            self.assertEqual(kinds(payload), ["rates"])
+            self.assertEqual(payload["passed"], not status)
 
     def test_text_report_and_stdin(self):
         result = self.run_cli("a.md", "-", "--format", "markdown", input=DRIFTED)

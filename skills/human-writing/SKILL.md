@@ -113,8 +113,10 @@ the user and left open. Neutral prose stays neutral.
    citing the user's reason. Read every `review` line. For each claim you
    changed, find its source sentence and check who did what, how often, under
    what conditions and with what certainty. Read each figure with its unit,
-   limit and owner. Swapping the deadlines on two actions can leave every date
-   in the document. When the brief singles out a passage, read the surrounding
+   limit and owner. Check each price against its billing period. For a
+   button, match the caption and accessible name to the action on the
+   same record. Swapping two labels can leave every amount on the page.
+   When the brief singles out a passage, read the surrounding
    text for broken references and leave sound passages as written.
    For a consequential instruction, try answering who must do what, by when
    and under which conditions from the revision alone. Compare those

@@ -10,7 +10,7 @@
     {
       "name": "hooman",
       "source": "./",
-      "version": "4.2.0",
+      "version": "4.3.0",
       "description": "Seven agent skills for writing and reviewing copy, interfaces, accessibility, responsive layouts, visual references and code comments.",
       "category": "productivity"
     }

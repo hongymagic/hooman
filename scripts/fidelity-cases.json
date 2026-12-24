@@ -121,5 +121,57 @@
     "fact": "{folder}",
     "altered": "{directory}",
     "expect": ["placeholders", "error"]
+  },
+  {
+    "id": "submit-caption",
+    "source": "Check the order. <input type=submit value=\"Pay {fact}\">",
+    "revision": "Review the order. <button>Pay {fact}</button>",
+    "fact": "$25",
+    "altered": "$52",
+    "expect": ["numbers", "error"]
+  },
+  {
+    "id": "button-action",
+    "source": "Choose an action. <input type=button value=\"{fact}\">",
+    "revision": "Choose what to do next. <input type=button value=\"{fact}\">",
+    "fact": "remove",
+    "altered": "archive",
+    "expect": ["button-captions", "review"]
+  },
+  {
+    "id": "subscription-period",
+    "source": "The plan costs {fact}. You can cancel online.",
+    "revision": "Pay {fact}. Cancel online.",
+    "fact": "$25 per month",
+    "alias": "$25/month",
+    "altered": "$25 per year",
+    "expect": ["rates", "review"]
+  },
+  {
+    "id": "brief-seat-price",
+    "brief": true,
+    "source": "- Fee: {fact}.\n- No deposit.",
+    "revision": "We charge {fact} with no deposit.",
+    "fact": "A$50 per seat per year",
+    "alias": "A$50/seat/yr",
+    "altered": "A$50/seat/mo",
+    "expect": ["rates", "review"]
+  },
+  {
+    "id": "referenced-price",
+    "source": "<span hidden id=fee>Pay {fact}</span><button aria-labelledby=fee>Pay</button>",
+    "revision": "<button aria-labelledby=fee>Pay</button><span id=fee hidden>Pay {fact}</span>",
+    "fact": "£18",
+    "altered": "£81",
+    "expect": ["numbers", "error"]
+  },
+  {
+    "id": "swapped-labels",
+    "source": "Check the invoices. {fact}",
+    "revision": "Review the invoices. {fact}",
+    "fact": "<button id=first aria-label=\"Pay $25\">Pay</button><button id=second aria-label=\"Pay $52\">Pay</button>",
+    "alias": "<button id=second aria-label=\"Pay $52\">Pay</button><button id=first aria-label=\"Pay $25\">Pay</button>",
+    "altered": "<button id=first aria-label=\"Pay $52\">Pay</button><button id=second aria-label=\"Pay $25\">Pay</button>",
+    "expect": ["aria-labels", "review"]
   }
 ]

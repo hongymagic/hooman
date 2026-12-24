@@ -36,9 +36,9 @@ The seven shared skills work as before.
 
 ## Installation
 
-Hooman 4.2.0 includes the seven-skill plugin, standalone writing and
+Hooman 4.3.0 includes the seven-skill plugin, standalone writing and
 design-explore skills, and SHA-256 checksums for all three ZIPs.
-[Download Hooman 4.2.0](https://github.com/hongymagic/hooman/releases/tag/v4.2.0)
+[Download Hooman 4.3.0](https://github.com/hongymagic/hooman/releases/tag/v4.3.0)
 
 To install the published plugin in Codex or Claude Code, use the commands
 for that host. The marketplace reads the default branch. For an exact
@@ -80,10 +80,12 @@ skill uploads, use the writing ZIP for writing alone.
 ## Writing tools
 
 The checker reports phrasing and structure. The comparison reports changed
-figures, names, links, quotations, HTML `aria-label` values and simple message
-fields such as `{count}`. Both work locally with the Python standard
-library. The optional second-model
-editor uses an installed, signed-in Codex or Claude CLI.
+figures, payment periods, names, links, quotations, button captions,
+accessible labels and simple message fields such as `{count}`. Changing
+`Pay $25` to `Pay $52` on a submit input changes a protected figure.
+Changing `$25/month` to `$25/year` calls for review and fails `--strict`.
+Both tools work locally with the Python standard library. The optional
+second-model editor uses an installed, signed-in Codex or Claude CLI.
 
 ```sh
 python3 skills/human-writing/scripts/check.py README.md
@@ -116,8 +118,11 @@ Pillow for raster measurements, Playwright with Chromium for browser captures,
 and ffmpeg for recording frames. The visual skill lists the inputs and
 prerequisites for each operation. For visual regression checks,
 [`capture --stable`](skills/hooman-visual/references/tools.md#browser-captures)
-requires a `--ready` selector for the intended state and waits for two
-consecutive screenshots and document widths to match.
+requires a unique `--ready` selector. It checks how much of the target
+appears in the capture and waits for two matching samples. A full-page
+image can still miss a row in a scrolling list. Use `--scroll-into-view`
+when the task calls for that row. Use `--control SELECTOR ROLE NAME` to
+check an accessible name on the intended control even if the pixels match.
 
 ## Evidence and verification
 

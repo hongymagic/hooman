@@ -7,7 +7,7 @@
     {
       "name": "hooman",
       "source": "./",
-      "version": "4.2.0",
+      "version": "4.3.0",
       "description": "Seven agent skills for writing, interface design, accessibility, mobile layout, visual references and code comments."
     }
   ]

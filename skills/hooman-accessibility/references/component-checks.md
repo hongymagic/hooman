@@ -13,6 +13,13 @@
 | Focus indicator | Follow focus across a sticky toolbar, a scroll region and a modal. | The active item is visible and distinguishable. |
 | Icon, image or chart | Inspect its role, name and text alternative. Hide a decorative icon from the accessibility tree. | Information and actions remain understandable, including states distinguished by colour. |
 
+For repeated actions, identify each control by its record or a stable ID
+before inspecting its role and computed name. Two `Pay` buttons can exchange
+amounts while the screen looks identical. Follow `aria-labelledby` references
+in order, including [hidden label text](https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/).
+When the visual helper is available, repeat `--control SELECTOR ROLE NAME`
+for each target. Check which record the action affects in a safe fixture.
+
 Prefer the native element that already supports the action. For a custom
 widget, test the actual keyboard interaction and accessibility tree against
 the pattern used in the product. [ARIA Authoring Practices patterns](https://www.w3.org/WAI/ARIA/apg/patterns/)

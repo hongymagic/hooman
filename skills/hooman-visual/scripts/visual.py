@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Page
+    from playwright.sync_api import Locator, Page
 
 STABILITY_ATTEMPTS = 6
 
@@ -90,10 +90,59 @@ def compare(args) -> dict:
             "passes": percent <= args.max_changed}
 
 
-def capture_render(page: "Page", *, full_page: bool, ready: str | None, stable: bool) -> tuple[bytes, int, int]:
-    marker = page.locator(ready).first if ready else None
+def coverage(marker: "Locator", full_page: bool) -> dict:
+    """Expand only the document viewport. Nested scroll areas still clip their children."""
+    if not marker.is_visible():
+        raise ValueError("The ready selector is no longer visible during capture.")
+    result = marker.evaluate("""
+        (element, fullPage) => new Promise(resolve => {
+            const root = document.documentElement
+            const margin = fullPage ? [
+                scrollY, root.scrollWidth - innerWidth - scrollX,
+                root.scrollHeight - innerHeight - scrollY, scrollX
+            ] : [0]
+            const observer = new IntersectionObserver(([entry]) => {
+                observer.disconnect()
+                const box = entry.boundingClientRect
+                resolve({
+                    fraction: entry.intersectionRatio,
+                    box_css_px: [box.x + (fullPage ? scrollX : 0),
+                                 box.y + (fullPage ? scrollY : 0), box.width, box.height]
+                })
+            }, {rootMargin: margin.map(value => value + 'px').join(' ')})
+            observer.observe(element)
+        })
+    """, full_page, timeout=5000)
+    if result["fraction"] <= 0:
+        raise ValueError("The ready selector is outside the capture. Check clipping or use --scroll-into-view.")
+    return result
+
+
+def check_controls(page: "Page", controls: list[tuple[str, str, str]]) -> list[str]:
+    """Check each name against its owner and report both sides of a swap."""
+    failures = []
+    for selector, role, name in controls:
+        control = page.locator(selector)
+        if control.count() != 1:
+            failures.append(f"Control selector {selector!r} must match exactly one element.")
+            continue
+        expected = page.get_by_role(role, name=name, exact=True)
+        if control.and_(expected).count() != 1:
+            failures.append(f"Control {selector!r} does not match role {role!r} and accessible name {name!r}.")
+    if failures:
+        raise ValueError("\n".join(failures))
+    return [selector for selector, _, _ in controls]
+
+
+def capture_render(
+    page: "Page", *, full_page: bool, ready: str | None, stable: bool,
+    scroll_into_view: bool = False, controls: list[tuple[str, str, str]] | None = None,
+) -> tuple[bytes, dict]:
+    marker = page.locator(ready) if ready else None
     if marker is not None:
         marker.wait_for(state="visible")
+        if scroll_into_view:
+            marker.scroll_into_view_if_needed(timeout=5000)
     previous = None
     for attempt in range(1, STABILITY_ATTEMPTS + 1):
         if attempt > 1:
@@ -101,19 +150,23 @@ def capture_render(page: "Page", *, full_page: bool, ready: str | None, stable: 
         png = page.screenshot(type="png", full_page=full_page, animations="disabled",
                               timeout=5000 if stable else None)
         width = page.evaluate("Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0)")
-        if not stable:
-            return png, width, attempt
-        if marker is None or not marker.is_visible():
-            raise ValueError("The ready selector is no longer visible during capture.")
-        if (png, width) == previous:
-            return png, width, attempt
-        previous = (png, width)
+        report: dict = {"document_width_css_px": width}
+        if marker is not None:
+            report["ready"] = {"selector": ready, "scroll_into_view": scroll_into_view,
+                               **coverage(marker, full_page)}
+        if controls:
+            report["verified_controls"] = check_controls(page, controls)
+        if not stable or (png, report) == previous:
+            return png, {**report, "screenshots": attempt}
+        previous = (png, report)
     raise ValueError(f"Unstable render: no consecutive match in {STABILITY_ATTEMPTS} screenshots.")
 
 
 def capture(args) -> dict:
     if args.stable and not args.ready:
         raise ValueError("--stable requires --ready with a selector for the requested state.")
+    if args.scroll_into_view and not args.ready:
+        raise ValueError("--scroll-into-view requires --ready with a selector to scroll to.")
     source = Path(args.source)
     address = urlsplit(args.source)
     if address.scheme in {"https", "http"} and address.hostname:
@@ -138,16 +191,16 @@ def capture(args) -> dict:
             response = page.goto(url, wait_until="load")
             if response and not response.ok:
                 raise ValueError(f"Page returned HTTP {response.status}.")
-            png, page_width, screenshots = capture_render(
+            png, report = capture_render(
                 page, full_page=args.full_page, ready=args.ready, stable=args.stable,
+                scroll_into_view=args.scroll_into_view, controls=args.control,
             )
             browser.close()
     except Error as exc:
         raise ValueError(f"Chromium capture failed: {exc}") from exc
     args.output.write_bytes(png)
-    return {"output": str(args.output), "viewport_css_px": [args.width, args.height],
-            "document_width_css_px": page_width, "device_scale_factor": 1,
-            "full_page": args.full_page, "theme": args.theme, "screenshots": screenshots,
+    return {**report, "output": str(args.output), "viewport_css_px": [args.width, args.height],
+            "device_scale_factor": 1, "full_page": args.full_page, "theme": args.theme,
             "chromium_version": chromium_version, "platform": sys.platform}
 
 
@@ -202,7 +255,11 @@ def main() -> int:
     capture_cmd.add_argument("--height", type=int, default=800)
     capture_cmd.add_argument("--theme", choices=("light", "dark"), default="light")
     capture_cmd.add_argument("--full-page", action="store_true")
-    capture_cmd.add_argument("--ready", help="wait for this selector to become visible")
+    capture_cmd.add_argument("--ready", help="wait for one visible element and check it intersects the capture")
+    capture_cmd.add_argument("--scroll-into-view", action="store_true",
+                             help="scroll the --ready element into view before taking screenshots")
+    capture_cmd.add_argument("--control", nargs=3, action="append", metavar=("SELECTOR", "ROLE", "NAME"),
+                             help="verify one control's role and exact accessible name, repeatable")
     capture_cmd.add_argument("--stable", action="store_true",
                              help="require two consecutive matching captures after --ready")
     capture_cmd.add_argument("--browser", help="use an existing Chromium executable")

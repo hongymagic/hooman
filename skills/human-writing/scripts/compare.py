@@ -16,6 +16,7 @@ import sys
 from collections import Counter
 from datetime import date
 from pathlib import Path
+from typing import NamedTuple
 
 # Isolated interpreters (python -I) leave the script's directory off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -98,6 +99,26 @@ NUMBER_WORD = (
     rf"|one(?=[ -]{DURATION_UNIT})|(?P<article>an?)(?= {ARTICLE_UNIT})(?= {DURATION_UNIT})"
     r"|hundred|thousand|million|billion|half|twice|dozen)\b"
 )
+RATE_UNITS = {
+    "hour": "hour", "hr": "hour", "day": "day", "week": "week", "wk": "week",
+    "fortnight": "fortnight", "month": "month", "mo": "month", "quarter": "quarter",
+    "year": "year", "yr": "year",
+}
+FREQUENCIES = {
+    "hourly": "hour", "daily": "day", "weekly": "week", "fortnightly": "fortnight",
+    "monthly": "month", "quarterly": "quarter", "yearly": "year", "annually": "year",
+}
+# Only attach an explicit period next to the price. "A month ago" says
+# when a payment happened, not how often it recurs.
+PER = r"(?: ?/ ?| (?:per|an?) )"
+BILLED = r",? (?:billed|charged)"
+RATE = (
+    rf"(?:{PER}(?P<basis>user|seat|person|member))?"
+    rf"(?:{PER}(?P<unit>{'|'.join(RATE_UNITS)})"
+    rf"|(?:{BILLED})? (?P<frequency>{'|'.join(FREQUENCIES)}))"
+    r"\b(?! (?:ago|later|earlier)\b)"
+    rf"(?:{BILLED} (?P<billed>{'|'.join(FREQUENCIES)})\b)?"
+)
 NUMBER = re.compile(
     # A sign belongs to the figure after a space or a bracket. Between two
     # figures the same mark is a range or a date.
@@ -107,7 +128,9 @@ NUMBER = re.compile(
     r"(?P<suffix> ?%| ?per ?cent\b|(?:st|nd|rd|th)\b"
     r"| ?(?:[ap]\.?m\b\.?|ms|bn|[kmxsh])\b)?"
     rf"|(?P<word>{NUMBER_WORD}))"
-    # A currency amount or a figure with its own suffix is already complete.
+    # Read the whole rate to keep the article in "$25 a month" out of
+    # the duration counts even when "one month" appears elsewhere.
+    rf"(?(currency)(?P<rate>(?a:{RATE}))?)"
     rf"(?(suffix)|(?(currency)|(?:(?:[ -]|(?<=\d))(?P<duration>{DURATION_UNIT}))?))",
     re.I,
 )
@@ -400,6 +423,13 @@ def spans(text: str, markdown: bool, targets: dict[str, str]) -> str:
     return LINK_DESTINATION.sub(destination, text)
 
 
+class Control(NamedTuple):
+    owner: str
+    caption: str
+    label: str
+    references: tuple[str, ...]
+
+
 class Page(Elements):
     """Read HTML as its reader does, marking the literals a comparison protects.
 
@@ -413,23 +443,38 @@ class Page(Elements):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.chars: list[str] = []
-        self.aria_labels: list[str] = []
+        self.controls: list[Control] = []
         self.finished = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self.imply_end(tag)
-        values = dict(attrs)
-        unseen = tag in self.UNSEEN or concealed(values)
-        if tag in self.BLOCK or tag == "title":
+        # Browsers keep the first attribute. A second type must never turn
+        # a password or a text field into a button for this comparison.
+        values = dict(reversed(attrs))
+        input_type = (values.get("type") or "").lower() if tag == "input" else ""
+        unseen = tag in self.UNSEEN or concealed(values) or input_type == "hidden"
+        if tag in self.BLOCK or tag in ("title", "button"):
             self.chars.append("\n")
         if unseen and tag in self.VOID:
             return
         # What an unseen element holds is cut where the element ends, and its
         # own text and target with it.
         start = len(self.chars)
-        label_start = len(self.aria_labels)
-        if name := flat(values.get("aria-label") or ""):
-            self.aria_labels.append(name)
+        control_start = len(self.controls)
+        owner = ""
+        if identifier := values.get("id"):
+            owner = f"#{identifier}"
+        elif tag in ("button", "input", "select", "textarea") and values.get("name"):
+            owner = f'{tag}[name="{values["name"]}"]'
+        name = flat(values.get("aria-label") or "")
+        refs = tuple(dict.fromkeys((values.get("aria-labelledby") or "").split()))
+        caption = ""
+        if input_type in {"button", "reset", "submit"}:
+            caption = flat(values.get("value") or "")
+            if caption:
+                self.chars.append(f"\n{caption}\n")
+        if owner or caption or name or refs or tag == "button":
+            self.controls.append(Control(owner, caption, name, refs))
         if values.get("alt"):
             self.chars.append(f" {values['alt']} ")
         target = values.get("href") or values.get("src") or ""
@@ -449,15 +494,19 @@ class Page(Elements):
             self.chars.append(QUOTE_OPEN)
         else:
             role = "link" if tag == "a" and target else ""
-        self.enter(tag, (role, start if unseen else len(self.chars), target, label_start))
+        self.enter(tag, (role, start if unseen else len(self.chars), target, control_start))
 
     def leave(self, tag: str, state: object) -> None:
-        role, mark, target, label_start = state
+        role, mark, target, control_start = state
         if role == "unseen":
             # One that never ends is read; see ProseHTML.
             if not self.finished:
                 del self.chars[mark:]
-                del self.aria_labels[label_start:]
+                del self.controls[control_start:]
+        elif tag == "button":
+            caption = flat(LINK_TARGET.sub("", "".join(self.chars[mark:])).translate(PRIVATE))
+            control = self.controls[control_start]
+            self.controls[control_start] = control._replace(caption=caption)
         elif role in ("code", "pre"):
             inner = "".join(self.chars[mark:])
             targets = LINK_TARGET.findall(inner)
@@ -475,7 +524,7 @@ class Page(Elements):
             shown = "".join(self.chars[mark:]).translate(PRIVATE)
             if link(target) != link(flat(shown)):
                 self.chars.append(LINK_OPEN + target + LINK_CLOSE)
-        if tag in self.BLOCK or tag == "title":
+        if tag in self.BLOCK or tag in ("title", "button"):
             self.chars.append("\n")
 
     def handle_data(self, data: str) -> None:
@@ -487,6 +536,77 @@ class Page(Elements):
         self.finished = True
         self.end(0)
         return "".join(self.chars).replace(LITERAL_LESS_THAN, "<")
+
+
+class ReferencedText(Elements):
+    """Read only the text of explicit label targets, even when hidden.
+
+    A target may precede its control. Resolve it after the visible controls
+    are known, without adding unrelated hidden content to the comparison.
+    """
+
+    def __init__(self, wanted: set[str]) -> None:
+        super().__init__(convert_charrefs=True)
+        self.wanted = wanted
+        self.chars: list[str] = []
+        self.found: dict[str, str] = {}
+        self.hidden_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.imply_end(tag)
+        if tag in self.BLOCK:
+            self.chars.append(" ")
+        if tag not in self.VOID:
+            values = dict(reversed(attrs))
+            identifier = values.get("id")
+            if tag in Page.UNSEEN or self.nearest(Page.UNSEEN) >= 0:
+                identifier = None
+            hidden = concealed(values) or (values.get("aria-hidden") or "").lower() == "true"
+            self.hidden_depth += hidden
+            self.enter(tag, (identifier, len(self.chars), hidden))
+
+    def handle_data(self, data: str) -> None:
+        if self.nearest(Page.UNSEEN) < 0:
+            self.chars.append(data)
+
+    def leave(self, tag: str, state: object) -> None:
+        identifier, start, hidden = state
+        if identifier in self.wanted:
+            self.found[identifier] = flat("".join(self.chars[start:]).translate(PRIVATE))
+            self.wanted.remove(identifier)
+        # A directly referenced hidden label includes its descendants.
+        # A visible label excludes an unreferenced hidden child.
+        self.hidden_depth -= hidden
+        if hidden and not self.hidden_depth:
+            del self.chars[start:]
+        if tag in self.BLOCK:
+            self.chars.append(" ")
+
+
+def control_labels(markup: str, controls: list[Control]) -> dict[str, list[tuple[str, str]]]:
+    wanted = {ref for control in controls for ref in control.references}
+    found = {}
+    if wanted:
+        targets = ReferencedText(wanted)
+        targets.feed(markup)
+        targets.close()
+        targets.end(0)
+        found = targets.found
+    # Distinct visible captions can distinguish otherwise anonymous buttons.
+    captions = {c.caption for c in controls if not c.owner and c.caption}
+    names, buttons = [], []
+    for control in controls:
+        owner = control.owner
+        buttons.append((owner, control.caption))
+        if not owner and control.caption and len(captions) > 1:
+            owner = f'button "{control.caption}"'
+        # Retain empty entries for matching a control which gains or loses
+        # its name. Only non-empty text is reported or read as prose.
+        names.append((owner, control.label))
+        if control.references:
+            text = flat(" ".join(found.get(ref, "") for ref in control.references))
+            names.append((owner, text))
+    return {"aria-labels": names, "button-captions": buttons}
 
 
 def number(match: re.Match) -> str:
@@ -511,6 +631,32 @@ def number(match: re.Match) -> str:
     sign = "-" if match["sign"] in ("-", "−") else ""
     currency = (match["currency"] or "").casefold()
     return sign + currency + figure + SUFFIXES.get(suffix, suffix)
+
+
+def rate_key(match: re.Match) -> str:
+    """Keep the payer and period attached to a normalised currency amount."""
+    if not match["rate"]:
+        return match[0]
+    basis = "/" + match["basis"].lower() if match["basis"] else ""
+    if match["unit"]:
+        period = RATE_UNITS[match["unit"].lower()]
+    else:
+        period = FREQUENCIES[match["frequency"].lower()]
+    price = f"{number(match)}{basis}/{period}"
+    if match["billed"]:
+        price += " billed " + FREQUENCIES[match["billed"].lower()]
+    return price
+
+
+def label_counts(items: list[tuple[str, str]], shared: set[str], kind: str) -> Tokens:
+    counts = Tokens()
+    for owner, text in items:
+        if not text:
+            continue
+        prefix = f"{owner}: " if owner and owner in shared else ""
+        key = NUMBER.sub(rate_key, text) if kind == "button-captions" else text
+        counts.note(prefix + key, prefix + text)
+    return counts
 
 
 def unnumbered(line: str) -> str:
@@ -605,12 +751,13 @@ def tokens(source: str, format: str, keep_code: bool = False) -> dict:
         text, targets = markdown_blocks(text)
     if format != "html":
         text = spans(text, format == "markdown", targets)
-    aria_labels: list[str] = []
+    labels = {"aria-labels": [], "button-captions": []}
     if format != "text":
+        markup = literal_markup(text, format == "markdown")
         page = Page()
-        page.feed(literal_markup(text, format == "markdown"))
+        page.feed(markup)
         text = page.text()
-        aria_labels = page.aria_labels
+        labels = control_labels(markup, page.controls)
     if format == "markdown":
         text = re.sub(
             f"{MARKED_CODE}|{ESCAPED}", lambda match: match[1] or match[0], text
@@ -618,6 +765,7 @@ def tokens(source: str, format: str, keep_code: bool = False) -> dict:
 
     # Compare facts inside a label without inserting its words into a sentence,
     # link or quotation on the page.
+    aria_labels = [name for _, name in labels["aria-labels"] if name]
     if aria_labels:
         text += "\n\n" + "\n\n".join(aria_labels)
 
@@ -695,9 +843,12 @@ def tokens(source: str, format: str, keep_code: bool = False) -> dict:
         NUMBER_EMPHASIS.sub(r"\g<body>", flowed) if format == "markdown" else flowed
     )
     numeric_prose = re.sub(r"[ \t\u00a0\u2009\u202f]+", " ", numeric_prose)
+    rates = Tokens()
     for match in NUMBER.finditer(numeric_prose):
         counts = article_durations if match["article"] else numbers
-        counts.note(number(match), match[0])
+        counts.note(number(match), match[0].removesuffix(match["rate"] or ""))
+        if match["rate"]:
+            rates.note(rate_key(match), match[0])
     for match in DATE.finditer(flowed):
         dates.note(match[0][:3].casefold(), match[0])
     for match in CALENDAR_DATE.finditer(visible_prose):
@@ -715,6 +866,8 @@ def tokens(source: str, format: str, keep_code: bool = False) -> dict:
     return {
         "words": len(prose.split()),
         "numbers": numbers,
+        "rates": rates,
+        "rate_text": NUMBER.sub(rate_key, numeric_prose) if rates else None,
         "article_durations": article_durations,
         "ones": beside(spoken, "one"),
         "singles": beside(spoken, "1"),
@@ -723,7 +876,7 @@ def tokens(source: str, format: str, keep_code: bool = False) -> dict:
         "code": code,
         "quotes": quotes,
         "placeholders": placeholders,
-        "aria-labels": Counter(aria_labels),
+        **labels,
         "plain": plain(joined.translate(PRIVATE)).casefold(),
         "names": marked,
         "seen": seen,
@@ -823,14 +976,26 @@ def compare(
             note,
         )
         mentions += shifts(old, new, old.keys() & new.keys())
-    old_labels, new_labels = before["aria-labels"], after["aria-labels"]
-    if brief:
-        added_labels = sorted(
-            key for key in new_labels.keys() - old_labels.keys() if not supplied(key)
+    # Compare by identity where possible. Reordering two intact controls
+    # should pass, but exchanging their names should not.
+    for kind in ("aria-labels", "button-captions"):
+        if brief and kind == "button-captions":
+            # A draft can turn supplied facts into new button wording.
+            continue
+        old_labels, new_labels = before[kind], after[kind]
+        if brief:
+            given = {name for _, name in old_labels}
+            added = {name for _, name in new_labels if name} - given
+            record(kind, [], sorted(name for name in added if not supplied(name)))
+            continue
+        shared = {owner for owner, _ in old_labels} & {owner for owner, _ in new_labels}
+        old = label_counts(old_labels, shared, kind)
+        new = label_counts(new_labels, shared, kind)
+        record(
+            kind,
+            sorted(old.forms[key] for key in (old - new).elements()),
+            sorted(new.forms[key] for key in (new - old).elements()),
         )
-    else:
-        added_labels = sorted((new_labels - old_labels).elements())
-    record("aria-labels", sorted((old_labels - new_labels).elements()), added_labels)
     record(
         "names",
         sorted(
@@ -840,15 +1005,14 @@ def compare(
             name for name in after["names"] if name.casefold() not in before["seen"]
         ),
     )
-    old_bounds, new_bounds = before["bounds"], after["bounds"]
-    added_bounds = (
-        new_bounds.keys() - old_bounds.keys() if brief else new_bounds - old_bounds
-    )
-    record(
-        "bounds",
-        sorted(old_bounds.forms[key] for key in old_bounds - new_bounds),
-        sorted(new_bounds.forms[key] for key in added_bounds),
-    )
+    for kind in ("bounds", "rates"):
+        old, new = before[kind], after[kind]
+        added = new.keys() - old.keys() if brief else new - old
+        record(
+            kind,
+            sorted(old.forms[key] for key in old - new),
+            sorted(new.forms[key] for key in added),
+        )
     if not brief:
         # A fact stated twice and now once is still stated; show it for a look.
         record("mentions", [], [], ", ".join(mentions))
@@ -893,7 +1057,10 @@ def compare(
                 f"{len(gone)} of {len(before['content'])} content words no longer appear ({share:.0%})",
             )
         ratio = after["words"] / max(before["words"], 1)
-        if before["words"] and (ratio < 0.6 or ratio > 1.25):
+        # A one-word price such as "$25/month" can become three words
+        # without changing anything else in a short label.
+        rate_spelling_only = before["rate_text"] and before["rate_text"] == after["rate_text"]
+        if before["words"] and (ratio < 0.6 or ratio > 1.25) and not rate_spelling_only:
             record(
                 "length",
                 [],

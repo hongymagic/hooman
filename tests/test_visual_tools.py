@@ -76,24 +76,45 @@ class VisualTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("--stable requires --ready", result.stderr)
 
+    def test_scrolling_requires_a_ready_selector(self):
+        result = run(VISUAL, "capture", VISUAL, "unused.png", "--scroll-into-view")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--scroll-into-view requires --ready", result.stderr)
+
     def test_stable_capture_requires_consecutive_matches_including_width(self):
         page = Mock()
-        page.locator.return_value.first.is_visible.return_value = True
+        marker = page.locator.return_value
+        marker.is_visible.return_value = True
+        marker.evaluate.return_value = {"fraction": 1}
         page.screenshot.side_effect = [b"a", b"b", b"a", b"a", b"a"]
         page.evaluate.side_effect = [320, 320, 320, 480, 480]
-        self.assertEqual(visual.capture_render(page, full_page=False, ready="#loaded", stable=True),
-                         (b"a", 480, 5))
+        png, report = visual.capture_render(page, full_page=False, ready="#loaded", stable=True)
+        self.assertEqual(png, b"a")
+        self.assertEqual(report["document_width_css_px"], 480)
+        self.assertEqual(report["screenshots"], 5)
+
+    def test_matching_pixels_still_require_stable_target_coverage(self):
+        page = Mock()
+        page.screenshot.return_value = b"a"
+        page.evaluate.return_value = 320
+        marker = page.locator.return_value
+        marker.evaluate.side_effect = [{"fraction": 0.25}, {"fraction": 1}, {"fraction": 1}]
+        _, report = visual.capture_render(page, full_page=False, ready="#balance", stable=True)
+        self.assertEqual(report["screenshots"], 3)
+        self.assertEqual(report["ready"]["fraction"], 1)
+        marker.scroll_into_view_if_needed.assert_not_called()
 
     def test_stable_capture_stops_on_changing_pixels_or_lost_state(self):
         page = Mock()
-        page.locator.return_value.first.is_visible.return_value = True
+        page.locator.return_value.is_visible.return_value = True
+        page.locator.return_value.evaluate.return_value = {"fraction": 1}
         page.screenshot.side_effect = [b"a", b"b"] * 3
         page.evaluate.return_value = 320
         with self.assertRaisesRegex(ValueError, "6 screenshots"):
             visual.capture_render(page, full_page=False, ready="#loaded", stable=True)
         self.assertEqual(page.screenshot.call_count, 6)
         page.screenshot.side_effect = [b"a", b"a"]
-        page.locator.return_value.first.is_visible.side_effect = [True, False]
+        page.locator.return_value.is_visible.side_effect = [True, False]
         with self.assertRaisesRegex(ValueError, "no longer visible"):
             visual.capture_render(page, full_page=False, ready="#loaded", stable=True)
 
@@ -143,14 +164,97 @@ class VisualTests(unittest.TestCase):
             self.assertEqual(missing.returncode, 2)
             self.assertFalse((root / "incomplete").exists())
 
-    @unittest.skipUnless(find_spec("playwright"), "browser extra requires Playwright")
-    def test_delayed_http_result_matches_static_local_capture(self):
+
+@unittest.skipUnless(find_spec("playwright"), "browser extra requires Playwright")
+class BrowserTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
         from playwright.sync_api import sync_playwright
 
         with sync_playwright() as playwright:
-            chromium = Path(playwright.chromium.executable_path)
-        if not chromium.is_file():
-            self.skipTest("Playwright Chromium is unavailable")
+            cls.chromium = Path(playwright.chromium.executable_path)
+        if not cls.chromium.is_file():
+            raise unittest.SkipTest("Playwright Chromium is unavailable")
+
+    def test_full_page_preserves_nested_clipping_until_explicit_scroll(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source, output = root / "invoice.html", root / "balance.png"
+            source.write_text(
+                '<!doctype html><style>body{margin:0}section{overflow:auto;height:96px}'
+                'p{height:32px;margin:0}</style><section><div style="height:240px"></div>'
+                '<p id="balance">Balance $25</p></section>', encoding="utf-8",
+            )
+            output.write_bytes(b"prior")
+            args = ("capture", source, output, "--width", 320, "--height", 240,
+                    "--browser", self.chromium, "--full-page", "--stable", "--ready", "#balance")
+            clipped = run(VISUAL, *args)
+            self.assertEqual(clipped.returncode, 2, clipped.stdout)
+            self.assertIn("outside the capture", clipped.stderr)
+            self.assertEqual(output.read_bytes(), b"prior")
+            shown = run(VISUAL, *args, "--scroll-into-view")
+            self.assertEqual(shown.returncode, 0, shown.stderr)
+            report = json.loads(shown.stdout)
+            self.assertEqual(report["ready"]["fraction"], 1)
+            self.assertTrue(report["ready"]["scroll_into_view"])
+            self.assertTrue(output.read_bytes().startswith(b"\x89PNG"))
+
+    def test_capture_area_and_control_identity_in_chromium(self):
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(executable_path=self.chromium)
+            page = browser.new_page(viewport={"width": 320, "height": 240})
+            page.set_content(
+                '<!doctype html><style>body{margin:0}button{height:40px;display:block}</style>'
+                '<div style="height:220px"></div><span hidden id=price>Pay $25</span>'
+                '<button id=pay aria-labelledby=price>Pay</button>'
+                '<button id=later aria-label="Pay $52">Pay</button>'
+            )
+            _, sample = visual.capture_render(page, full_page=False, ready="#pay", stable=False)
+            self.assertAlmostEqual(sample["ready"]["fraction"], 0.5)
+            with self.assertRaisesRegex(ValueError, "outside the capture"):
+                visual.capture_render(page, full_page=False, ready="#later", stable=False)
+            controls = [("#pay", "button", "Pay $25"), ("#later", "button", "Pay $52")]
+
+            def capture():
+                return visual.capture_render(page, full_page=True, ready="#later",
+                                             stable=True, controls=controls)
+
+            png, report = capture()
+            self.assertEqual(report["ready"]["fraction"], 1)
+            page.locator("#price").evaluate("el => el.textContent = 'Pay $52'")
+            page.locator("#later").evaluate("el => el.setAttribute('aria-label', 'Pay $25')")
+            self.assertEqual(page.screenshot(full_page=True), png)
+            with self.assertRaisesRegex(ValueError, r"(?s)#pay.*#later"):
+                capture()
+            browser.close()
+
+    def test_control_assertion_rejects_a_wrong_name_role_or_ambiguous_selector(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source, output = root / "pay.html", root / "pay.png"
+            source.write_text(
+                '<!doctype html><button id=now aria-label="Pay $25">Pay</button>'
+                '<button id=later aria-label="Pay $52">Pay</button>', encoding="utf-8",
+            )
+            args = ("capture", source, output, "--browser", self.chromium,
+                    "--ready", "#now", "--stable", "--control")
+            for selector, role, name in (
+                ("#now", "button", "Pay $52"), ("#now", "link", "Pay $25"),
+                ("button", "button", "Pay $25"), ("#now", "button", "Pay"),
+            ):
+                with self.subTest(selector=selector, role=role, name=name):
+                    result = run(VISUAL, *args, selector, role, name)
+                    self.assertEqual(result.returncode, 2, result.stdout)
+                    self.assertIn(selector, result.stderr)
+                    self.assertFalse(output.exists())
+            valid = run(VISUAL, *args, "#now", "button", "Pay $25",
+                        "--control", "#later", "button", "Pay $52")
+            self.assertEqual(valid.returncode, 0, valid.stderr)
+            self.assertEqual(json.loads(valid.stdout)["verified_controls"], ["#now", "#later"])
+
+    def test_delayed_http_result_matches_static_local_capture(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             source = root / "index.html"
@@ -160,7 +264,7 @@ class VisualTests(unittest.TestCase):
             )
             def capture(target, path, *options):
                 return run(VISUAL, "capture", target, path, "--width", 320, "--height", 240,
-                           "--browser", chromium, *options)
+                           "--browser", self.chromium, *options)
             local = capture(source, root / "local.png", "--ready", "main")
             self.assertEqual(local.returncode, 0, local.stderr)
             self.assertEqual(json.loads(local.stdout)["document_width_css_px"], 400)

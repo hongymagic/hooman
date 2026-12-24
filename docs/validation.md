@@ -11,6 +11,53 @@ under [Plain style](#plain-style-21-november-2026). The test suite lives in
 python3 scripts/verify.py
 ```
 
+## Prices and labels, 24 December 2026
+
+The [comparison suite](../scripts/fidelity-cases.json) now includes a
+submit caption, a button action, two billing periods, a hidden label
+reference and a pair of exchanged names. We ran all 20 cases through
+both versions of the command line. The same price on a button and a
+submit input accounted for the failed faithful rewrite in 4.2.0.
+
+| Expected result | 4.2.0 | 4.3.0 |
+| --- | ---: | ---: |
+| Accept the unchanged source | 20/20 | 20/20 |
+| Accept a faithful rewrite | 19/20 | 20/20 |
+| Identify a planted change in the original wording | 14/20 | 20/20 |
+| Identify the same change inside a rewrite | 15/20 | 20/20 |
+
+In a separate set of 47 examples, 4.2.0 missed all 19 changes to facts in
+input captions. The 4.3.0 plugin and standalone writing ZIPs caught all 19.
+Both kept five existing detections, flagged a removed repetition for
+review and accepted all 22 controls. These examples test selected changes
+to markup and text. The [parser tests](../tests/test_compare.py) cover
+excluded form values and moving controls without changing their names.
+
+Four of the 1,303 pinned documents supplied eight prices written with a
+currency symbol followed by an amount and a month or year unit. For each
+price we switched the period, then separately rewrote the original using
+an equivalent separator. Version 4.2.0 missed all eight switches.
+Version 4.3.0 reported all eight for review and accepted all eight
+equivalent edits. The sample is small. The separate prose checker had
+identical blocking and review rates in both versions across all eight
+sets in the 20 December measurement below.
+
+### Browser checks
+
+In Chromium 161 on Linux at 320 × 240 CSS pixels, switching two payment
+buttons' accessible names changed zero pixels. A price change in hidden
+text referenced by `aria-labelledby` also changed zero pixels. In each
+case, `--control` rejected the changed page when given the original
+control ID, role and name.
+
+A full-page capture in 4.2.0 missed a changed balance at the end of a
+scrolling list. With the balance as the ready element, 4.3.0 rejected
+both captures at the starting position. With `--scroll-into-view` the
+whole row appeared in both images and 188 pixels differed. The
+[browser tests](../tests/test_visual_tools.py) check visibility, control
+identity and what happens to the output on failure. These checks cover
+local examples in Chromium. They do not measure screen-reader speech.
+
 ## Writing checks, 20 December 2026
 
 We ran the same [14 comparison cases](../scripts/fidelity-cases.json)
