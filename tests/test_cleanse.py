@@ -81,8 +81,11 @@ class ReplyTests(unittest.TestCase):
         self.assertEqual(notes, ["Cut the opening."])
         self.assertIn("--ignore-user-config", commands[0])
         self.assertIn("read-only", commands[0])
-        self.assertIn("shell_tool", commands[0])
-        self.assertIn("unified_exec", commands[0])
+        self.assertIn("--no-read-memories", commands[0])
+        self.assertIn("--no-subagents", commands[0])
+        self.assertEqual(commands[0][commands[0].index("--web-search") + 1], "disabled")
+        disabled = {commands[0][i + 1] for i, flag in enumerate(commands[0]) if flag == "--disable"}
+        self.assertTrue({"apps", "plugins", "shell_tool", "unified_exec"} <= disabled)
         self.assertIn("test-model", commands[0])
 
     def test_claude_requires_successful_structured_output(self):

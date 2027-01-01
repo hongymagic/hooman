@@ -1,7 +1,7 @@
 {
   "name": "hooman",
-  "version": "4.3.0",
-  "description": "Seven agent skills for writing and reviewing copy, interfaces, accessibility, responsive layouts, visual references and code comments.",
+  "version": "4.4.0",
+  "description": "Eight agent skills for decision support, writing, interface design, accessibility, mobile layout, visual references and code comments.",
   "author": {
     "name": "hongymagic",
     "url": "https://github.com/hongymagic"
@@ -11,6 +11,7 @@
   "license": "MIT",
   "keywords": [
     "agent-skills",
+    "decision-support",
     "writing",
     "interface-design",
     "accessibility",
@@ -21,8 +22,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Hooman",
-    "shortDescription": "Writing, interface design and review",
-    "longDescription": "Seven agent skills for writing and reviewing copy, interfaces, accessibility, responsive layouts, visual references and code comments.",
+    "shortDescription": "Decision support, writing and interface review",
+    "longDescription": "Eight agent skills for decision support, writing, interface design, accessibility, mobile layout, visual references and code comments.",
     "developerName": "hongymagic",
     "category": "Productivity",
     "capabilities": [
@@ -31,9 +32,9 @@
     ],
     "websiteURL": "https://github.com/hongymagic/hooman",
     "defaultPrompt": [
-      "Use Hooman to review this interface before release.",
+      "Use hooman to review this form’s wording, mobile layout and keyboard access.",
       "Use human-writing to tighten this draft and preserve its facts.",
-      "Use hooman-accessibility to check this form."
+      "Use hooman-thinking to compare these options and explain what would change the recommendation."
     ]
   }
 }

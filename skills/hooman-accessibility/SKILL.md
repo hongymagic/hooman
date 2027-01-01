@@ -1,6 +1,6 @@
 ---
 name: hooman-accessibility
-description: Check accessibility of an interface or component, including colour contrast, keyboard and focus behaviour, accessible names, status messages and forms. Use for an accessibility review or an identified barrier.
+description: Check interface accessibility, including colour contrast, keyboard access, focus, accessible names, forms and status messages.
 license: MIT
 ---
 

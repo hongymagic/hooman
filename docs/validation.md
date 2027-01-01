@@ -11,9 +11,103 @@ under [Plain style](#plain-style-21-november-2026). The test suite lives in
 python3 scripts/verify.py
 ```
 
+## Host and skill checks, 1 January 2027
+
+Three fresh sessions each made 30 correct first choices in the
+[selection exercise](harness-research.md#selection-cases). The sessions
+saw names and paths alone, the original descriptions or the shorter
+descriptions. The scorer now rejects a repeated ID even when the final
+value would give a correct answer.
+
+Separate sessions used the standalone ZIPs for the
+[behaviour cases](harness-research.md#behaviour-cases). Independent
+readers assessed the open answers. The [saved trials](evals/behaviour-2027-01-01.jsonl)
+include the unsuccessful answer.
+
+| Trial | Exact answers | Reviewed answers |
+| --- | ---: | ---: |
+| Decision support, first run | 4/4 | 7/8 |
+| Decision support, revised instructions | 4/4 | 8/8 |
+| Writing | 2/2 | 3/3 |
+
+In the first courier comparison the agent called the annual total of
+12,960 a price per parcel. The decision skill now asks for the unit
+price, quantity and total separately. A fresh run gave the calculation
+as 180 parcels per month at 6 each for 12 months. The answer also
+identified the break-even volume of 150 parcels a month. A single
+repeat cannot establish how often the error will recur.
+
+We installed the extracted plugin's eight skills in temporary projects
+and home directories using all 18 installer profiles. Each update kept
+a local file. Removal restored the original project instruction bytes.
+These checks cover file placement.
+
+We also installed the plugin from a local marketplace in isolated
+Codex CLI 0.180.0 and Claude Code 2.1.358 configurations on Linux.
+Both copies of `skills/` matched the extracted ZIP byte for byte.
+Antigravity CLI 1.5.13 found eight skills in the archive. Claude Code
+and Antigravity passed strict validation and reported the absence of
+a catalogue icon. The [host checks](harness-research.md#discovery-and-packaging)
+do not measure which skill a live host will invoke.
+
+## Decision support, 31 December 2026
+
+Two fresh Codex sessions chose the expected skill or ordinary tools in
+all 30 [selection cases](harness-research.md#selection-cases). One saw
+names and paths. The other also saw descriptions. Both left the date sort
+and time conversion to ordinary tools. A request for migration advice
+went to `hooman-thinking`. Recording an approved decision went to
+`human-writing`.
+
+We also gave separate sessions the extracted 4.4.0 standalone skills and
+their [behaviour requests](harness-research.md#behaviour-cases). A separate
+Codex reviewer assessed the open answers against the withheld criteria.
+
+| Standalone skill | Exact answers | Reviewed answers |
+| --- | ---: | ---: |
+| `hooman-thinking` | 4/4 | 8/8 |
+| `human-writing` | 2/2 | 3/3 |
+
+The visitor badge question received one sentence. The agent asked which
+project to retire before naming a deletion target. It challenged a falling
+completion rate described as an improvement and agreed when the rate rose.
+For the courier contract it calculated the break-even volume, priced the
+loss of a customer and proposed a trial with a backup pickup. The writing
+skill kept the expired quote separate from today's price and recorded a
+proposal as pending.
+
+The [saved answers and verdicts](evals/behaviour-2026-12-31.jsonl) cover
+one batch per skill in one model family. They do not establish an improvement
+over an unassisted model, automatic invocation by a host or how often the
+same request would pass on another run.
+
+We tried a separate mixed request with the extracted plugin. A café
+wanted advice on opening every Sunday and a paragraph for its committee.
+The router selected `hooman-thinking` and `human-writing`. The reply
+showed that 20 extra orders at £6 each fell £60 short of the £180 staffing
+cost. A festival coincided with the pilot, so the reply proposed comparing
+ordinary weekends before making the change permanent.
+
+### Writing calibration
+
+The 4.3.0 and 4.4.0 per-rule reports matched across all 1,303 pinned
+documents. The writing instructions changed. The checker rules and
+thresholds stayed the same.
+
+| Pinned set | Documents | Blocking share | Reviews per 1,000 words |
+| --- | ---: | ---: | ---: |
+| Human technical | 65 | 16.9% | 3.48 |
+| Human older | 38 | 7.9% | 1.99 |
+| Human academic | 200 | 3.5% | 3.26 |
+| Human blog | 200 | 5.0% | 4.65 |
+| Human news | 200 | 1.5% | 2.59 |
+| GPT-4o academic | 200 | 98.0% | 30.55 |
+| GPT-4o blog | 200 | 62.0% | 16.19 |
+| GPT-4o news | 200 | 86.0% | 17.88 |
+
 ## Prices and labels, 24 December 2026
 
-The [comparison suite](../scripts/fidelity-cases.json) now includes a
+The [comparison suite](https://github.com/hongymagic/hooman/blob/v4.3.0/scripts/fidelity-cases.json) now includes a
 submit caption, a button action, two billing periods, a hidden label
 reference and a pair of exchanged names. We ran all 20 cases through
 both versions of the command line. The same price on a button and a
@@ -30,7 +124,7 @@ In a separate set of 47 examples, 4.2.0 missed all 19 changes to facts in
 input captions. The 4.3.0 plugin and standalone writing ZIPs caught all 19.
 Both kept five existing detections, flagged a removed repetition for
 review and accepted all 22 controls. These examples test selected changes
-to markup and text. The [parser tests](../tests/test_compare.py) cover
+to markup and text. The [parser tests](https://github.com/hongymagic/hooman/blob/v4.3.0/tests/test_compare.py) cover
 excluded form values and moving controls without changing their names.
 
 Four of the 1,303 pinned documents supplied eight prices written with a
@@ -54,13 +148,13 @@ A full-page capture in 4.2.0 missed a changed balance at the end of a
 scrolling list. With the balance as the ready element, 4.3.0 rejected
 both captures at the starting position. With `--scroll-into-view` the
 whole row appeared in both images and 188 pixels differed. The
-[browser tests](../tests/test_visual_tools.py) check visibility, control
+[browser tests](https://github.com/hongymagic/hooman/blob/v4.3.0/tests/test_visual_tools.py) check visibility, control
 identity and what happens to the output on failure. These checks cover
 local examples in Chromium. They do not measure screen-reader speech.
 
 ## Writing checks, 20 December 2026
 
-We ran the same [14 comparison cases](../scripts/fidelity-cases.json)
+We ran the same [14 comparison cases](https://github.com/hongymagic/hooman/blob/v4.2.0/scripts/fidelity-cases.json)
 through the 4.1.0 and 4.2.0 command lines. The three new cases change a
 quantity in a button's accessible label, replace a label's verb or rename
 a message field. Each change occurs once in the original wording and

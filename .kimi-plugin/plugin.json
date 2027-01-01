@@ -1,7 +1,7 @@
 {
   "name": "hooman",
-  "version": "4.3.0",
-  "description": "Seven agent skills for writing, interface design, accessibility, mobile layout, visual references and code comments.",
+  "version": "4.4.0",
+  "description": "Eight agent skills for decision support, writing, interface design, accessibility, mobile layout, visual references and code comments.",
   "author": {
     "name": "hongymagic"
   },
@@ -9,10 +9,10 @@
   "repository": "https://github.com/hongymagic/hooman",
   "license": "MIT",
   "skills": "./skills/",
-  "systemPromptPath": "./rules/hooman.md",
+  "systemPromptPath": "./.kimi-plugin/hooman.md",
   "interface": {
     "displayName": "Hooman",
-    "shortDescription": "Writing and interface skills",
+    "shortDescription": "Decision support, writing and interface skills",
     "developerName": "hongymagic"
   }
 }

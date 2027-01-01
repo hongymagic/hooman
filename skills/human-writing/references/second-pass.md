@@ -15,11 +15,12 @@ provider. No API key is stored or requested by Hooman.
 The helper accepts English drafts and needs Python 3.12 or newer with a current
 Codex or Claude Code CLI. It runs from a temporary directory, sends the draft
 through stdin and keeps it out of process arguments, and disables session
-persistence. Codex runs in its read-only sandbox with shell execution disabled
-and without its user configuration file. It still loads a personal `AGENTS.md`
-from the Codex home directory, so those instructions reach the reviewer. Claude
-runs with customisations, tools and MCP servers disabled. Both CLIs need their
-own authentication and network access.
+persistence. The Codex command requests a read-only sandbox, skips saved
+memories and user configuration, and disables shell tools, web search,
+apps, plugins and subagents. Personal instructions in the Codex home
+directory can still reach the reviewer. The Claude command uses safe
+and restricted modes with an empty tool list and MCP configuration.
+Both CLIs need their own authentication and network access.
 
 Commands below run from the skill directory. Use a draft path that exists and a
 new output path:

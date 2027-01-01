@@ -21,10 +21,12 @@ SKILLS = {
     "hooman-accessibility",
     "hooman-comments",
     "hooman-mobile",
+    "hooman-thinking",
     "hooman-ui",
     "hooman-visual",
     "human-writing",
 }
+STANDALONE_SKILLS = ("human-writing", "hooman-thinking")
 RUNTIME_DIRECTORIES = (
     "skills",
     "cli",
@@ -132,12 +134,27 @@ def validate_links(files: dict[str, bytes]) -> None:
             require(dest in files, f"Broken archive link in {name}: {target}")
 
 
-def writing_files(files: dict[str, bytes]) -> dict[str, bytes]:
+def standalone_files(files: dict[str, bytes], skill: str) -> dict[str, bytes]:
     return {
         name.removeprefix("skills/"): content
         for name, content in files.items()
-        if name.startswith("skills/human-writing/")
+        if name.startswith(f"skills/{skill}/")
     }
+
+
+def catalogue_field(header: str, key: str, path: str) -> str:
+    # The routing evaluator and DeepSeek provider read single-line fields.
+    fields = re.findall(rf"^{key}:(.*)$", header, re.MULTILINE)
+    require(
+        len(fields) == 1 and fields[0].startswith(" "),
+        f"Expected one '{key}: value' line in {path}",
+    )
+    value = fields[0].strip()
+    require(
+        bool(value.strip("\"'").strip()) and not value.startswith(("|", ">", "#")),
+        f"Expected a single-line {key} in {path}",
+    )
+    return value
 
 
 def validate_skill(directory: str, files: dict[str, bytes], licence: bytes) -> None:
@@ -148,16 +165,17 @@ def validate_skill(directory: str, files: dict[str, bytes], licence: bytes) -> N
         files.get(f"{directory}/LICENSE") == licence,
         f"Missing or inconsistent Hooman licence in {skill}",
     )
-    parts = files[path].decode("utf-8").split("---\n", 2)
+    parts = re.split(
+        r"^---\n", files[path].decode("utf-8"), maxsplit=2, flags=re.MULTILINE
+    )
     require(len(parts) == 3 and parts[0] == "", f"Unclosed frontmatter in {path}")
     require(
-        re.search(rf"^name: {re.escape(skill)}\s*$", parts[1], re.MULTILINE)
-        is not None,
+        catalogue_field(parts[1], "name", path) == skill,
         f"Skill name must match its directory: {path}",
     )
     require(
-        re.search(r"^description: .+", parts[1], re.MULTILINE) is not None,
-        f"Missing description: {path}",
+        len(catalogue_field(parts[1], "description", path)) <= 1024,
+        f"Description exceeds 1,024 characters in {path}",
     )
     require(bool(parts[2].strip()), f"Missing instructions: {path}")
     if skill == "human-writing":
@@ -191,10 +209,10 @@ def validate(tag: str | None) -> tuple[str, dict[str, bytes], dict[str, bytes]]:
     require(tag is None or tag == f"v{version}", f"Tag {tag!r} must match v{version}")
     codex = read_json(".codex-plugin/plugin.json")
     claude = read_json(".claude-plugin/plugin.json")
-    secondary = [
-        read_json(f".{host}-plugin/plugin.json") for host in ("cursor", "kimi", "qoder")
-    ]
-    for manifest in (codex, claude, *secondary):
+    cursor = read_json(".cursor-plugin/plugin.json")
+    kimi = read_json(".kimi-plugin/plugin.json")
+    qoder = read_json(".qoder-plugin/plugin.json")
+    for manifest in (codex, claude, cursor, kimi, qoder):
         require(manifest.get("name") == "hooman", "Plugin name must be hooman")
         require(
             manifest.get("version") == version, "Plugin versions must match VERSION"
@@ -209,6 +227,10 @@ def validate(tag: str | None) -> tuple[str, dict[str, bytes], dict[str, bytes]]:
     portable = read_json("plugin.json")
     require(portable.get("$schema") == SCHEMA, "Unexpected portable plugin schema")
     require(
+        set(portable) == {"$schema", "extensions", *IDENTITY_FIELDS},
+        "Keep host-specific plugin fields under extensions",
+    )
+    require(
         all(portable.get(key) == codex[key] for key in IDENTITY_FIELDS),
         "Portable metadata differs",
     )
@@ -222,7 +244,7 @@ def validate(tag: str | None) -> tuple[str, dict[str, bytes], dict[str, bytes]]:
         == {
             "hooman-contrast": {
                 "command": "node",
-                "args": ["${CLAUDE_PLUGIN_ROOT}/.claude-plugin/contrast.mjs"],
+                "args": ["${CLAUDE_PLUGIN_ROOT}/cli/contrast.mjs"],
             }
         },
         "Claude must start the packaged contrast helper",
@@ -264,6 +286,16 @@ def validate(tag: str | None) -> tuple[str, dict[str, bytes], dict[str, bytes]]:
         )
 
     files = source_files()
+    require(
+        kimi.get("systemPromptPath") == "./.kimi-plugin/hooman.md"
+        and bool(files.get(".kimi-plugin/hooman.md", b"").strip()),
+        "Missing Kimi routing instructions",
+    )
+    require(
+        cursor.get("rules") == "./rules/"
+        and bool(files.get("rules/hooman.mdc", b"").strip()),
+        "Missing Cursor routing rule",
+    )
     shipped_skills = {
         name.split("/")[1] for name in files if name.startswith("skills/")
     }
@@ -273,12 +305,13 @@ def validate(tag: str | None) -> tuple[str, dict[str, bytes], dict[str, bytes]]:
     )
     for skill in sorted(SKILLS):
         validate_skill(f"skills/{skill}", files, files["LICENSE"])
+        # A scoped installation may contain only the router and one specialist.
+        validate_links(standalone_files(files, skill))
     for entry in (
-        ".claude-plugin/contrast.mjs",
+        "cli/contrast.mjs",
         "skills/hooman-accessibility/scripts/contrast.py",
     ):
         require(bool(files.get(entry)), f"Missing contrast helper: {entry}")
-    standalone = writing_files(files)
     for name in (
         "SKILL.md",
         "README.md",
@@ -294,10 +327,9 @@ def validate(tag: str | None) -> tuple[str, dict[str, bytes], dict[str, bytes]]:
         "prompts/cleanse.txt",
     ):
         require(
-            bool(standalone.get(f"human-writing/{name}")),
+            bool(files.get(f"skills/human-writing/{name}")),
             f"Missing or empty skill resource: {name}",
         )
-    validate_links(standalone)
     validate_links(files)
     chatgpt = chatgpt_files(files["LICENSE"])
     print(
@@ -332,15 +364,17 @@ def build(
     output: Path, version: str, files: dict[str, bytes], chatgpt: dict[str, bytes]
 ) -> None:
     output.mkdir(parents=True, exist_ok=True)
-    standalone = output / f"human-writing-{version}.zip"
-    plugin = output / f"hooman-{version}-plugin.zip"
-    design = output / f"design-explore-{version}.zip"
-    write_zip(standalone, writing_files(files))
-    write_zip(plugin, files)
-    write_zip(design, chatgpt)
+    archives = {
+        output / f"{skill}-{version}.zip": standalone_files(files, skill)
+        for skill in STANDALONE_SKILLS
+    }
+    archives[output / f"hooman-{version}-plugin.zip"] = files
+    archives[output / f"design-explore-{version}.zip"] = chatgpt
+    for path, contents in archives.items():
+        write_zip(path, contents)
     checksums = "".join(
         f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
-        for path in (standalone, plugin, design)
+        for path in archives
     )
     (output / "SHA256SUMS").write_text(checksums, encoding="ascii", newline="\n")
 
@@ -368,9 +402,7 @@ def main() -> None:
         )
     else:
         build(ROOT / "dist", *validated)
-        print(
-            "Built the plugin, human-writing and design-explore ZIPs and dist/SHA256SUMS."
-        )
+        print("Built the plugin and standalone ZIPs and dist/SHA256SUMS.")
 
 
 if __name__ == "__main__":

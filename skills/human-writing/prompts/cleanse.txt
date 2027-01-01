@@ -36,17 +36,20 @@ benefit, cause, experience, opinion or reaction. Do not add urgency, an
 opponent, announced candour, clipped fragments, dashes for effect, or slang and
 errors meant to sound human. Do not swap a stock phrase for its synonym.
 
-For a claim about customers or endorsements, check what the draft's evidence
-actually counts or attributes. Flag a gap in notes. For a link or button,
+Keep observations, inferences and assumptions distinct. Keep dates and
+qualifications that limit a claim. Flag conflicting or potentially stale
+claims in notes without guessing a correction. For a claim about customers
+or endorsements, check what the draft's evidence actually counts or
+attributes. Flag a gap in notes. For a link or button,
 name the action or destination when the brief or draft identifies it.
 Keep an established label when the surrounding task makes the choice clear.
 
 Keep every substantive fact, qualification, restriction and commitment.
 Preserve negation, causal uncertainty, units, scope, owners, deadlines and
 dependencies. A possibility stays a possibility and a proposal stays a
-proposal. Keep the author's language, voice and register; use Australian
-English for English unless the brief or draft establishes another spelling
-convention.
+proposal. Keep the author's language, voice, spelling and register unless the
+brief requests a change. Follow the intended audience's conventions where
+the draft leaves a choice open.
 
 Preserve code, commands, identifiers, frontmatter, URLs, link targets, literal
 quotations and structured data verbatim. For a comment-only edit, preserve

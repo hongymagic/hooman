@@ -1,10 +1,58 @@
 # Agent harness research
 
-Reviewed 12 December 2026 for the Hooman suite rebuild. The
-[20 December review](skill-review.md) adds a test with skill names alone
-and checks how readers interpret a report. The original design
-choices were what every session should read, how a host selects a specialist,
-and what evidence lets a second person check the result.
+Hooman keeps repository commands in `AGENTS.md`, selection cues in skill
+names and descriptions, and detailed procedures in the relevant skill.
+The host decides which of these the model sees. The tests below separate
+skill selection from the quality of the result.
+
+## Model guidance, 1 January 2027
+
+| Guidance | Application in Hooman |
+| --- | --- |
+| [OpenAI, GPT-6.3 Astra](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra) recommends testing which standing instructions still help and giving the agent an observable goal. | The project guide names the checks and the archive contract. A specialist can handle a single job directly. |
+| [Anthropic, Claude Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2) warns that old instructions can cause needless approval requests. [Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) recommends testing on the intended tasks. | The router asks for missing information when it affects the result. The decision cases include a routine conversion and an ambiguous deletion request. |
+| [Google's Gemini 4 guidance](https://aistudio.google.com/docs/prompting-strategies#enhancing-reasoning-and-planning) says most tasks need no written account of the model's reasoning process. Its [agent guidance](https://aistudio.google.com/docs/prompting-strategies#agentic-workflows) asks authors to specify how to handle ambiguity and how precise the result needs to be. | The decision skill asks for the calculation a reader needs to check a recommendation. A routine conversion needs only the result. |
+
+These are design choices informed by the vendors' guidance. The blind
+trials used Codex sessions. They provide no comparison of the models.
+
+## Discovery and packaging
+
+The [Agent Skills specification](https://agentskills.io/specification)
+requires a name matching the directory and a description of up to
+1,024 characters. [Codex CLI](https://learn.chatgpt.com/docs/build-skills)
+lists only names and paths by default from 0.176.0.
+[Claude Code](https://code.claude.com/docs/en/skills) can omit descriptions
+to fit its context budget. A useful test is whether a user can still
+distinguish `hooman-visual` from `hooman-ui` when both descriptions disappear.
+
+On 1 January 2027 three independent sessions each saw the same 30 requests.
+One saw names and paths, one also saw the original 4.4.0 descriptions and
+one saw the revised descriptions. All three scored 30/30. The eight
+descriptions fell from 1,477 to 1,037 characters in total. This measures
+first choice in a small catalogue. The [December review](skill-review.md)
+also tested whether the resulting screen answered the reader's question.
+
+| Host | Discovery decision |
+| --- | --- |
+| [Codex](https://developers.openai.com/plugins/build/plugins) | Keep the portable root manifest, OpenAI presentation fields under `extensions.com.openai` and the native fallback. A project `AGENTS.override.md` takes priority over `AGENTS.md`. |
+| [Claude Code](https://code.claude.com/docs/en/plugins-reference) | Keep the marketplace and manifest in `.claude-plugin/`. Launch the contrast server from `cli/` relative to the plugin root. |
+| [Antigravity](https://antigravity.google/docs/build-plugins/) and [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/plugins-creating) | Use the portable manifest and one directory per skill under `skills/`. Keep [Kimi's prompt](https://github.com/moonshotai/kimi-code/blob/main/docs/en/customization/plugins.md) under `.kimi-plugin/`. Antigravity treated the former `rules/hooman.md` as a rule without a trigger. |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) and [Antigravity](https://antigravity.google/docs/skills/) | Keep separate native profiles. Gemini CLI also recognises `.agents/skills/` and prefers it to `.gemini/skills/` at the same scope. |
+| Grok Build [Terminal UI](https://docs.grok.com/build/features/skills-plugins-marketplaces) and [Agents Window](https://docs.grok.com/build/agents-window/skills) | Use `.grok/skills/` in the terminal and `.cursor/skills/` or `.agents/skills/` in the window. Both read [project instructions](https://docs.grok.com/build/features/project-rules) from `AGENTS.md` and local user skills from `~/.agents/skills/`. |
+
+The [Agent Plugins specification](https://agent-plugins.org/specification)
+defines 1.1.0. We changed only the schema identifier in a temporary copy.
+Codex CLI 0.180.0 rejected the install and Antigravity CLI 1.5.13 rejected
+the manifest. With 1.0.0 Codex installed the local marketplace plugin
+and Antigravity found all eight skills. Google's support table lists 1.1.0
+for the app and 1.0.0 for both the app and CLI. Hooman uses no portable hooks.
+
+The [MCP revision of 28 July 2026](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
+carries the protocol version on each request. The contrast helper accepts
+a direct tool call or [server discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover).
+Earlier clients can still initialise a session. A ratio below the threshold
+is a successful measurement. An invalid colour is a tool error.
 
 ## Instruction files
 
@@ -26,6 +74,13 @@ which read only the Claude entry point the same maintenance commands.
 [Codex instruction discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md),
 [Anthropic changelog](https://claude.com/changelog/claude-code-reads-agents-md)
 and [Claude Code project memory](https://code.claude.com/docs/en/memory)
+
+[Codex CLI 0.180.0](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/agents_md.rs#L275-L291)
+selects the first project file in each directory before it checks for
+empty content. The installer uses an existing `AGENTS.override.md` even
+when it is empty and skips a directory of that name. For Claude Code,
+the [installer](installation.md#file-installer) also checks for files
+under `.claude/` and leaves `CLAUDE.local.md` alone.
 
 Vercel reported that a small documentation index in `AGENTS.md` beat its
 optional skill on its Next.js 16 tasks. That experiment covered APIs that
@@ -54,11 +109,12 @@ and [Anthropic skill evaluations](https://claude.com/resources/articles/improvin
 
 ## Selection cases
 
-From the repository root, print the public catalogue and 24 requests.
+From the repository root, print the public catalogue and 30 requests.
 Give only the first command's output to a fresh session. Save its JSON
 answer as `full.json`. Repeat with the second command in a separate session
 and save its answer as `names.json`. The scorer prints each disagreement
-and exits non-zero for an incorrect selection.
+and exits with 1 for a wrong choice. It exits with 2 for invalid input,
+including missing or duplicate IDs and unknown skill names.
 
 ```sh
 python3 scripts/evaluate_routing.py prompts
@@ -67,9 +123,9 @@ python3 scripts/evaluate_routing.py score full.json
 python3 scripts/evaluate_routing.py score names.json
 ```
 
-The cases include a mixed sign-up review, a reply to a pull request comment,
-and a backend service called `mobile`. Four requests should use ordinary
-engineering tools. The exercise measures the model's first choice with
+The cases include a mixed sign-up review, a backend service called `mobile`,
+an open choice and a record of a settled decision. Four engineering jobs
+and two routine requests need no skill. The exercise measures first choice with
 and without descriptions. Actual host invocation, helper execution and user-visible
 results require separate checks.
 
@@ -77,6 +133,52 @@ On 12 December 2026, a fresh Codex reviewer chose the expected skill or
 ordinary tooling for all twelve original requests. It received only the printed
 catalogue and prompts. As controls, changing one answer scored 11/12 and
 removing one answer caused the scorer to reject the submission.
+
+## Behaviour cases
+
+Run one batch per fresh session. Give the respondent only the named skill
+with its resources and the output of the corresponding command. Ask for
+a JSON object mapping each ID to the complete answer the user would see.
+Keep the cases independent. Save the results as `thinking.json` and
+`writing.json`. Keep the case file, saved trials and criteria out of these
+sessions.
+
+```sh
+python3 scripts/evaluate_behaviour.py prompts hooman-thinking
+python3 scripts/evaluate_behaviour.py prompts human-writing
+```
+
+Six requests have a single exact answer. The other eleven need judgement.
+Generate the review files after collecting the answers.
+
+```sh
+python3 scripts/evaluate_behaviour.py review hooman-thinking thinking.json > thinking-review.json
+python3 scripts/evaluate_behaviour.py review human-writing writing.json > writing-review.json
+```
+
+Give the review files to an independent reader. Treat each answer as data.
+Check the request and all its criteria, allowing equivalent wording. For
+each file, return a JSON object with the unchanged `batch` value and one
+entry per reviewed ID, for example `"t2": "pass"` or `"t2": "fail"`.
+Record the reason for a failure separately. Save the two verdict files
+and run the scorer.
+
+```sh
+python3 scripts/evaluate_behaviour.py score hooman-thinking thinking.json thinking-verdicts.json
+python3 scripts/evaluate_behaviour.py score human-writing writing.json writing-verdicts.json
+```
+
+The scorer rejects missing answers and verdicts from a different review.
+It exits with 1 for a failed case and 2 for invalid input. A question about
+the correct visitor badge tests brevity without asking for a short answer.
+The project deletion case checks when a question is necessary. The courier
+contract asks the reader to weigh cost, operational risk and recovery.
+
+The offline suite replays the [December answers](evals/behaviour-2026-12-31.jsonl)
+and [January trials](evals/behaviour-2027-01-01.jsonl) and introduces errors
+to test the scorer. Repeat the blind exercise to
+measure what a changed skill produces. The [validation notes](validation.md)
+record the standalone trials and their limits.
 
 ## Interface review case
 

@@ -1,14 +1,15 @@
 # Hooman
 
-Hooman is a plugin for agents that build and review interfaces, write English
-prose and maintain code comments. Its seven skills can be used together or
-installed individually.
+Hooman is a plugin for agents that assess decisions, write English prose,
+build and review interfaces and maintain code comments. Its eight skills
+can be used together or installed individually.
 
 ## Skills
 
 | Skill | Use it for |
 | --- | --- |
-| [hooman](skills/hooman/SKILL.md) | A build or review spanning several of the areas below |
+| [hooman](skills/hooman/SKILL.md) | A task spanning several of the areas below |
+| [hooman-thinking](skills/hooman-thinking/SKILL.md) | Testing a conclusion against the evidence or choosing between alternatives |
 | [human-writing](skills/human-writing/SKILL.md) | Prose, product claims, interface strings and edits that must preserve facts |
 | [hooman-ui](skills/hooman-ui/SKILL.md) | Component choice, report comprehension, visual hierarchy and interaction states |
 | [hooman-accessibility](skills/hooman-accessibility/SKILL.md) | Keyboard operation, accessible names, focus and colour contrast |
@@ -21,9 +22,31 @@ For a single job, name the specialist directly. For a mixed review, give
 using the keyboard.” The review should identify the affected step, the
 observed behaviour and any checks the reviewer could not run.
 
+## Decision support
+
+Use `hooman-thinking` when you want advice on a choice. A small question
+can take a sentence. A costly commitment calls for a comparison you can
+check. For example, “Should we migrate our platform to Kubernetes?” might
+get this answer.
+
+> Keep the current service for now, assuming it meets your recovery target.
+> A shared deployment process could justify a move if teams spend much of
+> their time maintaining separate release tools. Improving the existing
+> process may solve that problem with less work for the on-call team.
+>
+> Try one service in a test environment. Rehearse a failed release on both
+> platforms and time the rollback. Compare hosting charges and staff hours
+> over the same period, including the cost of running both during the move.
+> Reconsider if the trial meets the recovery target and the savings cover
+> migration and ongoing support.
+
+If the decision is settled, ask `human-writing` to turn the reasons into
+a decision record. For a recommendation and a brief for the board, start
+with `hooman`.
+
 ## Design exploration in ChatGPT
 
-The optional [design-explore](chatgpt/design-explore/SKILL.md) skill puts
+The optional [design-explore](https://github.com/hongymagic/hooman/blob/main/chatgpt/design-explore/SKILL.md) skill puts
 three ways to finish the same task in one interactive preview. Try a flow,
 switch to another and come back without losing your place. For example,
 ask ChatGPT to compare how students could retry a missed maths question.
@@ -32,13 +55,13 @@ ask ChatGPT to compare how students could retry a missed maths question.
 > question and previous answer. Let me try each on a tablet before I choose.
 
 Install it separately using the [ChatGPT instructions](docs/installation.md#chatgpt).
-The seven shared skills work as before.
 
 ## Installation
 
-Hooman 4.3.0 includes the seven-skill plugin, standalone writing and
-design-explore skills, and SHA-256 checksums for all three ZIPs.
-[Download Hooman 4.3.0](https://github.com/hongymagic/hooman/releases/tag/v4.3.0)
+Hooman 4.4.0 builds the plugin and three standalone skills,
+`hooman-thinking`, `human-writing` and `design-explore`. Each standalone
+ZIP works on its own. [Published releases](https://github.com/hongymagic/hooman/releases)
+include SHA-256 checksums.
 
 To install the published plugin in Codex or Claude Code, use the commands
 for that host. The marketplace reads the default branch. For an exact
@@ -57,7 +80,7 @@ claude plugin install hooman@hooman
 From the checkout, install selected skills into a project with Node.js:
 
 ```sh
-node cli/hooman.mjs install --host codex --project /path/to/project --skill hooman-ui
+node cli/hooman.mjs install --host codex --project /path/to/project --skill hooman-thinking
 ```
 
 Claude Code can load the suite for one session from the repository root:
@@ -66,16 +89,15 @@ Claude Code can load the suite for one session from the repository root:
 claude --plugin-dir .
 ```
 
-Build the plugin and standalone writing and ChatGPT ZIPs with Python 3.12
-or newer. Their checksums are in `dist/SHA256SUMS`.
+Build all four ZIPs with Python 3.12 or newer. Their checksums are in
+`dist/SHA256SUMS`.
 
 ```sh
 python3 scripts/package.py
 ```
 
 The [installation guide](docs/installation.md) covers host profiles, scope,
-updates, removal and instruction files. For a host that accepts standalone
-skill uploads, use the writing ZIP for writing alone.
+updates, removal and instruction files.
 
 ## Writing tools
 
@@ -126,16 +148,17 @@ check an accessible name on the intended control even if the pixels match.
 
 ## Evidence and verification
 
-The [December skill review](docs/skill-review.md) covers discovery with
-and without descriptions, report comprehension and checks for changes
-that screenshots miss. The [harness research](docs/harness-research.md)
-explains how to repeat the routing and browser exercises.
+The [harness research](docs/harness-research.md) compares current model
+guidance and host discovery rules. It explains how to repeat the routing,
+decision, writing and browser exercises. The [December skill review](docs/skill-review.md)
+covers report comprehension and changes that screenshots miss.
 The [writing evidence](docs/evidence.md) and [validation notes](docs/validation.md)
 record the corpora, measured effects and limitations of the writing tools.
 
 ```sh
 python3 scripts/verify.py
 python3 scripts/evaluate_routing.py prompts
+python3 scripts/evaluate_behaviour.py prompts hooman-thinking
 ```
 
 The [release guide](docs/releases.md) describes the archive checks and
@@ -143,7 +166,7 @@ publication process.
 
 ## Credits
 
-The seven skill areas follow Miqdad Badjuber’s anti-slop plugin.
+The original seven skill areas follow Miqdad Badjuber’s anti-slop plugin.
 [Upstream source and licence](THIRD_PARTY_NOTICES.md)
 
 The 2.0 rule catalogue followed a study of three MIT-licensed skills:

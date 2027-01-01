@@ -9,6 +9,30 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class RoutingCasesTests(unittest.TestCase):
+    def test_score_separates_misses_from_invalid_submissions(self):
+        cases = json.loads((ROOT / "scripts/routing-cases.json").read_text("utf-8"))
+        answers = {case["id"]: case["first"] for case in cases}
+        key = next(key for key, skill in answers.items() if skill)
+        correct = json.dumps(answers)
+        for raw, expected in (
+            (correct, 0),
+            (json.dumps({**answers, key: None}), 1),
+            ('{"' + key + '":null,' + correct[1:], 2),
+            (json.dumps({**answers, key: []}), 2),
+            (json.dumps({**answers, key: "unknown"}), 2),
+            ("{}", 2),
+            ("{", 2),
+        ):
+            with self.subTest(raw=raw[:40]):
+                run = subprocess.run(
+                    [sys.executable, "scripts/evaluate_routing.py", "score", "-"],
+                    cwd=ROOT,
+                    input=raw,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(run.returncode, expected, run.stdout + run.stderr)
+
     def test_blind_cases_cover_catalogue_and_exclude_expected_answers(self):
         cases = json.loads((ROOT / "scripts/routing-cases.json").read_text("utf-8"))
         skills = sorted((ROOT / "skills").glob("*/SKILL.md"))

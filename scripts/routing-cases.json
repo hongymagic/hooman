@@ -22,5 +22,11 @@
   {"id":"u","request":"Our CI image is missing Chromium. Repair the install step. Do not change the screenshots or inspect the page.","first":null},
   {"id":"v","request":"Write a database query to count new comments per article in the last week.","first":null},
   {"id":"w","request":"We already have the layout. Shorten these three button labels without changing the promised action.","first":"human-writing"},
-  {"id":"x","request":"A screen recording of the onboarding animation is all we have. Document the observed transitions and unobserved states for an engineer.","first":"hooman-visual"}
+  {"id":"x","request":"A screen recording of the onboarding animation is all we have. Document the observed transitions and unobserved states for an engineer.","first":"hooman-visual"},
+  {"id":"y","request":"Should we migrate our platform to Kubernetes or keep our current deployment service? We have no dedicated operations team.","first":"hooman-thinking"},
+  {"id":"z","request":"Returns fell after the new packaging arrived. Does that prove the redesign worked?","first":"hooman-thinking"},
+  {"id":"aa","request":"The board approved the move. Turn these minutes into a decision record using our existing template.","first":"human-writing"},
+  {"id":"ab","request":"Decide whether to renew our three-year supplier contract, then draft a notice to staff explaining the recommendation.","first":"hooman"},
+  {"id":"ac","request":"Sort these three dates from earliest to latest. 18 June, 2 March, 9 July. All are in the same year.","first":null},
+  {"id":"ad","request":"Convert 45 minutes to seconds.","first":null}
 ]

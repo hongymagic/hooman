@@ -5,7 +5,9 @@ to stdout. Use a working directory for intermediate images and keep the
 requested output with the project. Use Python 3.12 or later. `inspect` and
 `compare` require Pillow, `capture` requires Playwright and Chromium, and
 `frames` requires ffmpeg on PATH. Install only the dependencies needed for
-the chosen operation in your project environment.
+the chosen operation in your project environment. For both Python packages
+at the versions tested together, use `python3 -m pip install -r requirements.txt`.
+Install Chromium again after updating Playwright.
 
 ```sh
 python3 -m pip install Pillow

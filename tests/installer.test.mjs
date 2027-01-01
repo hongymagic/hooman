@@ -64,6 +64,94 @@ test('scoped install, update and removal preserve user files and exact instructi
   run(['remove', ...options])
 })
 
+test('previous instruction blocks can be upgraded or removed without touching project text', t => {
+  const { project, run } = fixture(t)
+  const entry = path.join(project, 'AGENTS.md')
+  const options = ['--host', 'codex']
+  const install = ['install', ...options, '--skill', 'hooman-thinking', '--instructions']
+  const before = 'Run the project checks.\n'
+  for (const original of [null, before]) {
+    if (original) fs.writeFileSync(entry, original)
+    run(install)
+    const current = fs.readFileSync(entry, 'utf8')
+    assert.match(current, /decision support/)
+    const previous = [
+      '<!-- hooman: .agents/skills -->',
+      'For writing, interfaces or code comments, read `.agents/skills/hooman/SKILL.md` and follow the relevant skill.',
+      original ? '<!-- /hooman -->' : '<!-- /hooman: created instruction file -->',
+      '', original ?? ''
+    ].join('\n')
+    fs.writeFileSync(entry, previous)
+    run(install)
+    assert.equal(fs.readFileSync(entry, 'utf8'), current)
+    fs.writeFileSync(entry, previous)
+    run(['remove', ...options])
+    if (original) assert.equal(fs.readFileSync(entry, 'utf8'), original)
+    else assert.ok(!fs.existsSync(entry))
+  }
+})
+
+test('a new pointer goes to the active host file and removal follows the receipt', t => {
+  for (const [host, name] of [
+    ['codex', 'AGENTS.override.md'],
+    ['claude', '.claude/CLAUDE.md'],
+    ['claude', '.claude/AGENTS.md']
+  ]) {
+    const { project, run } = fixture(t)
+    const entry = path.join(project, name)
+    const original = '\uFEFF# Project\r\n\r\nUse the test account.'
+    fs.mkdirSync(path.dirname(entry), { recursive: true })
+    fs.writeFileSync(entry, original)
+    const shared = path.join(project, 'AGENTS.md')
+    if (name !== '.claude/AGENTS.md') fs.writeFileSync(shared, 'Shared instructions.')
+    const install = ['install', '--host', host, '--skill', 'hooman-mobile', '--instructions']
+    run(install)
+    const updated = fs.readFileSync(entry, 'utf8')
+    assert.ok(updated.includes('hooman/SKILL.md'))
+    assert.ok(updated.endsWith(original.slice(1)))
+    assert.ok(!fs.existsSync(path.join(project, 'CLAUDE.md')))
+    run(install)
+    assert.equal(fs.readFileSync(entry, 'utf8'), updated)
+    if (host === 'claude') fs.writeFileSync(path.join(project, 'CLAUDE.md'), 'New file.')
+    run(['remove', '--host', host])
+    assert.equal(fs.readFileSync(entry, 'utf8'), original)
+    if (name !== '.claude/AGENTS.md') assert.equal(fs.readFileSync(shared, 'utf8'), 'Shared instructions.')
+    else assert.ok(!fs.existsSync(shared))
+  }
+})
+
+test('Codex uses an empty override file and skips a directory of the same name', t => {
+  for (const directory of [false, true]) {
+    const { project, run } = fixture(t)
+    const shared = path.join(project, 'AGENTS.md')
+    const override = path.join(project, 'AGENTS.override.md')
+    fs.writeFileSync(shared, 'Shared.')
+    if (directory) fs.mkdirSync(override)
+    else fs.writeFileSync(override, '')
+    run(['install', '--host', 'codex', '--skill', 'hooman', '--instructions'])
+    assert.match(fs.readFileSync(directory ? shared : override, 'utf8'), /hooman\/SKILL.md/)
+    // A second host using the same installation must recognise the original receipt.
+    run(['remove', '--host', 'copilot'])
+    assert.equal(fs.readFileSync(shared, 'utf8'), 'Shared.')
+    if (directory) assert.deepEqual(fs.readdirSync(override), [])
+    else assert.equal(fs.readFileSync(override, 'utf8'), '')
+  }
+})
+
+test('a local Claude file prevents a pointer going into a shadowed AGENTS.md', t => {
+  const { project, run } = fixture(t)
+  const shared = path.join(project, 'AGENTS.md')
+  const personal = path.join(project, 'CLAUDE.local.md')
+  fs.writeFileSync(shared, 'Shared.')
+  fs.writeFileSync(personal, 'Personal.')
+  run(['install', '--host', 'claude', '--instructions'])
+  assert.match(fs.readFileSync(path.join(project, 'CLAUDE.md'), 'utf8'), /hooman\/SKILL.md/)
+  assert.equal(fs.readFileSync(shared, 'utf8'), 'Shared.')
+  assert.equal(fs.readFileSync(personal, 'utf8'), 'Personal.')
+  run(['remove', '--host', 'claude'])
+  assert.ok(!fs.existsSync(path.join(project, 'CLAUDE.md')))
+})
+
 test('unmanaged or changed files stop a batch before any skill is replaced', t => {
   const { project, bundle, run } = fixture(t)
   const options = ['--host', 'codex']
@@ -136,8 +224,28 @@ test('updates protect new local files that collide with incoming files', t => {
   assert.equal(fs.readFileSync(installed, 'utf8'), 'mine')
 })
 
+test('Grok terminal and Agents Window use separate project skill directories', t => {
+  const { run, project, home } = fixture(t)
+  const options = ['--skill', 'hooman-comments']
+  for (const host of ['grok', 'cursor']) run(['install', '--host', host, ...options, '--instructions'])
+  run(['install', '--host', 'grok', ...options, '--global'])
+  for (const dir of [path.join(project, '.grok'), path.join(project, '.cursor'), path.join(home, '.grok')]) {
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'skills')).sort(), ['hooman', 'hooman-comments'])
+  }
+  run(['remove', '--host', 'grok'])
+  const instructions = fs.readFileSync(path.join(project, 'AGENTS.md'), 'utf8')
+  assert.match(instructions, /\.cursor\/skills\/hooman/)
+  assert.doesNotMatch(instructions, /\.grok\/skills/)
+  run(['remove', '--host', 'cursor'])
+  assert.ok(!fs.existsSync(path.join(project, 'AGENTS.md')))
+  assert.match(run(['status', '--host', 'grok', '--global']), /hooman-comments installed/)
+})
+
 test('user scope, provider resources and secondary discovery use the same inventory', async t => {
   const { bundle, home, run } = fixture(t)
+  const bundled = fs.readdirSync(path.join(source, 'skills'))
+    .filter(name => fs.existsSync(path.join(source, 'skills', name, 'SKILL.md')))
+  assert.deepEqual([...skills].sort(), bundled.sort())
   run(['install', '--host', 'pi', '--global', '--skill', 'hooman-ui'])
   assert.deepEqual(fs.readdirSync(path.join(home, '.pi', 'agent', 'skills')).sort(), ['hooman', 'hooman-ui'])
   const providerModule = await import(pathToFileURL(path.join(bundle, 'cli', 'dsh', 'index.mjs')))
@@ -149,7 +257,8 @@ test('user scope, provider resources and secondary discovery use the same invent
     const result = await provider.get(entry)
     assert.equal(result.content, fs.readFileSync(path.join(entry.resourceBase.path, 'SKILL.md'), 'utf8'))
   }
-  assert.equal(Object.keys(hosts).length, 17)
+  const help = run(['--help'])
+  for (const host of Object.keys(hosts)) assert.ok(help.includes(host))
   const pkg = JSON.parse(fs.readFileSync(path.join(source, 'package.json')))
   for (const host of ['cursor', 'qoder', 'kimi']) {
     const manifest = JSON.parse(fs.readFileSync(path.join(source, '.' + host + '-plugin', 'plugin.json')))

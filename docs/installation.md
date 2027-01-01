@@ -1,15 +1,29 @@
 # Install Hooman
 
-The plugin exposes seven skills. The file installer can install a selection in a project or user skills directory. Python 3.12 or later runs the writing and contrast tools. The installer requires Node.js 20 or later.
+The plugin exposes eight skills. The file installer can install a selection
+in a project or user skills directory. Python 3.12 or later runs the writing
+and contrast tools. The installer requires Node.js 20 or later. Use a
+[maintained LTS release](https://nodejs.org/en/about/previous-releases)
+such as Node.js 26 for a new installation.
+
+## Standalone skills
+
+For decision support alone, use `hooman-thinking-4.4.0.zip`. It contains
+the skill and its licence and needs no router, scripts or other skills.
+For writing alone, use `human-writing-4.4.0.zip`. Upload the corresponding
+ZIP to a host that accepts skills or extract the named folder into a
+skills directory. The [host profiles](#host-profiles) list those paths.
+
+Find the archives and `SHA256SUMS` in the
+[published releases](https://github.com/hongymagic/hooman/releases).
+To build them from the source checkout, run `python3 scripts/package.py`
+and look in `dist/`.
 
 ## ChatGPT
 
 Install `design-explore` separately to compare interactive UI alternatives.
-Download `design-explore-4.3.0.zip` from the
-[Hooman 4.3.0 release](https://github.com/hongymagic/hooman/releases/tag/v4.3.0),
-or run `python3 scripts/package.py` from the checkout to build
-`dist/design-explore-<version>.zip`. In [ChatGPT Skills](https://chatgpt.com/skills),
-choose **Add** and **Upload from your computer**, then select the ZIP.
+In [ChatGPT Skills](https://chatgpt.com/skills), choose **Add** and
+**Upload from your computer**, then select `design-explore-4.4.0.zip`.
 
 In a new chat, type `@` and select `design-explore`. Try “Compare three
 ways to move a booking. Let me try the same date change in each.” If the
@@ -37,20 +51,53 @@ Both remote marketplace commands read the repository's default branch. To
 use a specific version in Codex, extract its plugin ZIP, then pass the
 extracted directory to `codex plugin marketplace add` before installing.
 
-The checkout also carries discovery metadata for Cursor, Kimi Code, Cline, Qoder, Pi, Oh My Pi and DeepSeek Harness. Cursor reads the routing rule in `rules/hooman.mdc`. Kimi reads `rules/hooman.md`. Pi and Cline discover `skills/` from `package.json`. The Oh My Pi marketplace points to the plugin in this repository. The DeepSeek package exports `hooman/dsh`, which registers the seven bundled skills with their resource directories. Use the file installer when a host accepts skills but cannot install a local plugin package.
+The root `plugin.json` uses Agent Plugins 1.0.0. The Claude plugin
+also starts a local contrast server using Node.js and Python 3.12+.
+On other hosts you can run the same calculation directly from the
+extracted plugin.
+
+```sh
+python3 skills/hooman-accessibility/scripts/contrast.py '#222' '#fff'
+```
+
+The Cursor manifest points to `rules/hooman.mdc`. Kimi Code reads
+`.kimi-plugin/hooman.md`. Pi and Cline discover `skills/` from `package.json`.
+The bundle also includes a Qoder manifest and an Oh My Pi marketplace.
+The DeepSeek package exports `hooman/dsh`, which registers the eight
+skills with their resource directories.
 
 ## File installer
 
-Run the installer from a checkout or an unpacked plugin ZIP. Give it the project that will use the skills. This example installs the writing skill and the router in the project's Codex skills directory.
+Run the installer from a checkout or an unpacked plugin ZIP. Give it the project that will use the skills. This example installs the decision skill and the router in the project's Codex skills directory.
 
 ```sh
-node cli/hooman.mjs install --host codex --project /path/to/project --skill human-writing
+node cli/hooman.mjs install --host codex --project /path/to/project --skill hooman-thinking
 node cli/hooman.mjs status --host codex --project /path/to/project
 ```
 
-Omit `--skill` on install to copy all seven skills. Repeat it to select several. Use `--global` in place of `--project DIR` for the selected host's user directory. Hosts that share a directory also share its installation. Run `node cli/hooman.mjs --help` for the full list of profiles and skill names.
+Omit `--skill` on install to copy all eight skills. Repeat it to select several. Use `--global` in place of `--project DIR` for the selected host's user directory. Hosts that share a directory also share its installation. Run `node cli/hooman.mjs --help` for the full list of profiles and skill names.
 
-A project install with `--instructions` adds a short pointer to the router in the host's instruction file. Without this flag, discovery depends on the host. [Codex CLI](https://learn.chatgpt.com/docs/build-skills) lists names and locations by default from 0.176.0. For a mixed review, name `hooman` explicitly. For Claude Code, an existing `AGENTS.md` receives the pointer when the project has no `CLAUDE.md`. The installation receipt records the chosen file. Removing the router removes that pointer and keeps the rest of the file.
+When upgrading, `update` refreshes only installed skills. Run the install
+command above to add `hooman-thinking` to an older selection. Include
+`--instructions` to refresh an existing project pointer.
+
+A project install with `--instructions` adds a short pointer to the host's
+instruction file. It directs a single job to the matching installed skill
+and a mixed job to `hooman`. Without the flag, discovery depends on the
+host. [Codex CLI](https://learn.chatgpt.com/docs/build-skills) lists names
+and locations by default from 0.176.0. For a mixed review, name `hooman`
+explicitly.
+
+The installer checks the selected project directory. On a new install,
+[Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+uses an existing `AGENTS.override.md` before `AGENTS.md`.
+For [Claude Code](https://code.claude.com/docs/en/memory), the installer
+looks for `CLAUDE.md` and `.claude/CLAUDE.md` first. If neither exists,
+it reuses `AGENTS.md` or `.claude/AGENTS.md` unless `CLAUDE.local.md`
+would mask it. Otherwise it creates `CLAUDE.md`. Personal files stay
+untouched. Parent directories and custom settings can affect what a host
+reads. The receipt records the file so removal can restore it even if
+another instruction file appears later.
 
 ```sh
 node cli/hooman.mjs install --host claude --project /path/to/project --instructions
@@ -66,7 +113,7 @@ Update reads the copy of Hooman that contains the running installer. To change v
 From the source checkout, `npm pack` creates a tarball with the installer, plugin manifests and skill resources. Invoke its `hooman` executable through npm using the path to that tarball. For example:
 
 ```sh
-npm exec --package=/path/to/hooman-4.3.0.tgz -- hooman --help
+npm exec --package=/path/to/hooman-4.4.0.tgz -- hooman --help
 ```
 
 The project uses a private package manifest. The tarball works locally without a public registry release of Hooman.
@@ -80,12 +127,19 @@ The project uses a private package manifest. The tarball works locally without a
 | Antigravity | `.agents/skills` | `.gemini/config/skills` | `AGENTS.md` |
 | Claude Code | `.claude/skills` | `.claude/skills` | `CLAUDE.md` |
 | Cline | `.cline/skills` | `.cline/skills` | `AGENTS.md` |
-| Cursor | `.cursor/skills` | `.cursor/skills` | `AGENTS.md` |
+| Cursor / Grok Build Agents Window (`cursor`) | `.cursor/skills` | `.cursor/skills` | `AGENTS.md` |
 | Gemini CLI | `.gemini/skills` | `.gemini/skills` | `GEMINI.md` |
+| Grok Build Terminal UI (`grok`) | `.grok/skills` | `.grok/skills` | `AGENTS.md` |
 | Hermes | `.hermes/skills` | `.hermes/skills` | `AGENTS.md` |
 | OpenCode | `.opencode/skills` | `.config/opencode/skills` | `AGENTS.md` |
 | Pi | `.pi/skills` | `.pi/agent/skills` | `AGENTS.md` |
 | Qoder | `.qoder/skills` | `.qoder/skills` | `AGENTS.md` |
 | Qwen Code | `.qwen/skills` | `.agents/skills` | `QWEN.md` |
+
+[Gemini CLI](https://geminicli.com/docs/cli/skills/) prefers a same-named
+skill under `.agents/skills/` to its native directory at the same scope.
+[Grok Build](https://docs.grok.com/build/agents-window/skills) reads
+`~/.agents/skills/` in both interfaces. Check shared directories before
+installing a second copy.
 
 The host maps and secondary plugin adapters draw on Miqdad Badjuber's [anti-slop v4.1.0](https://github.com/miqdadbadjuber/anti-slop/tree/aff9f88931fd0b168d4d350e6a94c17cd9682c7e). The [upstream licence](https://github.com/miqdadbadjuber/anti-slop/blob/aff9f88931fd0b168d4d350e6a94c17cd9682c7e/LICENSE) travels with the installer.

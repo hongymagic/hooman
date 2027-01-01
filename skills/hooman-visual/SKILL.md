@@ -1,6 +1,6 @@
 ---
 name: hooman-visual
-description: Use supplied screenshots, video recordings, an authorised page or local render to document a design, implement the user's reference or verify a visual regression with matched captures.
+description: Measure, reproduce or compare designs from supplied screenshots, recordings, authorised pages or local renders.
 license: MIT
 ---
 

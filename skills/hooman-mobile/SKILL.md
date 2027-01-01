@@ -1,6 +1,6 @@
 ---
 name: hooman-mobile
-description: Build or review responsive interfaces when a page overflows, controls become hard to reach, navigation changes, or forms and tables must work on narrow screens, under zoom or with touch input.
+description: Build or review responsive layouts for narrow screens, zoom, touch and on-screen keyboards. Diagnose overflow or unreachable controls.
 license: MIT
 ---
 

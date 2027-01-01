@@ -4,8 +4,10 @@ import contextlib
 import hashlib
 import io
 import json
+import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 import zipfile
@@ -17,9 +19,104 @@ import package  # noqa: E402 - load release tooling
 
 
 class PackageTests(unittest.TestCase):
+    def test_npm_tarball_has_the_plugin_runtime_and_working_document_links(self):
+        npm = shutil.which("npm.cmd" if sys.platform == "win32" else "npm")
+        if not npm:
+            self.skipTest("tarball check requires npm")
+        with contextlib.redirect_stdout(io.StringIO()):
+            version, files, _ = package.validate(None)
+        with tempfile.TemporaryDirectory() as temporary:
+            subprocess.run(
+                [
+                    npm,
+                    "pack",
+                    "--offline",
+                    "--ignore-scripts",
+                    "--silent",
+                    "--pack-destination",
+                    temporary,
+                ],
+                cwd=ROOT,
+                check=True,
+                stdout=subprocess.PIPE,
+                timeout=60,
+            )
+            with tarfile.open(Path(temporary) / f"hooman-{version}.tgz") as archive:
+                packed = {}
+                for member in archive:
+                    if member.isfile():
+                        stream = archive.extractfile(member)
+                        self.assertIsNotNone(stream)
+                        packed[member.name.removeprefix("package/")] = stream.read()
+        # The ZIP substitutes the installation guide for the repository README.
+        files["README.md"] = (ROOT / "README.md").read_bytes()
+        for name, expected in files.items():
+            self.assertEqual(packed[name], expected, name)
+        self.assertFalse(any(name.startswith("chatgpt/") for name in packed))
+        package.validate_links(packed)
+
+    def test_a_skill_has_one_name_and_one_usable_catalogue_description(self):
+        for header in (
+            "name: hooman\nname: hooman\ndescription: Route requests.",
+            "name:hooman\ndescription: Route requests.",
+            "name: hooman\ndescription:Route requests.",
+            "name: hooman\ndescription:   ",
+            "name: hooman\ndescription: # comment only",
+            "name: hooman\ndescription: >-\n  Not a catalogue entry.",
+            "name: hooman\ndescription: |\n  Hidden from the provider.",
+            "name: hooman\ndescription: One\ndescription: Two",
+            "name: hooman\ndescription: " + "x" * 1025,
+        ):
+            files = {
+                "hooman/LICENSE": b"MIT",
+                "hooman/SKILL.md": f"---\n{header}\n---\nInstructions".encode(),
+            }
+            with self.subTest(header=header[:50]), self.assertRaises(ValueError):
+                package.validate_skill("hooman", files, b"MIT")
+
     def test_tag_mismatch_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "must match"):
             package.validate("v9.9.9")
+
+    def test_thinking_archive_matches_a_scoped_install_from_the_plugin(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            validated = package.validate(None)
+        version, *_ = validated
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            package.build(root, *validated)
+            plugin = root / "plugin"
+            with zipfile.ZipFile(root / f"hooman-{version}-plugin.zip") as archive:
+                archive.extractall(plugin)
+            install = subprocess.run(
+                [
+                    "node",
+                    str(plugin / "cli/hooman.mjs"),
+                    "install",
+                    "--host",
+                    "codex",
+                    "--skill",
+                    "hooman-thinking",
+                ],
+                cwd=root,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(install.returncode, 0, install.stderr)
+            installed = root / ".agents/skills"
+            self.assertEqual(
+                {path.name for path in installed.iterdir()},
+                {"hooman", "hooman-thinking"},
+            )
+            with zipfile.ZipFile(root / f"hooman-thinking-{version}.zip") as archive:
+                self.assertEqual(
+                    set(archive.namelist()),
+                    {"hooman-thinking/SKILL.md", "hooman-thinking/LICENSE"},
+                )
+                for name in archive.namelist():
+                    source = (ROOT / "skills" / name).read_bytes()
+                    self.assertEqual(archive.read(name), source)
+                    self.assertEqual((installed / name).read_bytes(), source)
 
     def test_archives_are_reproducible_and_helpers_work_after_extraction(self):
         with contextlib.redirect_stdout(io.StringIO()):
@@ -66,7 +163,7 @@ class PackageTests(unittest.TestCase):
                         inventory = set(archive.namelist())
                         if prefix == "human-writing":
                             self.assertEqual(
-                                inventory, set(package.writing_files(files))
+                                inventory, set(package.standalone_files(files, prefix))
                             )
                             self.assertTrue(
                                 all(n.startswith("human-writing/") for n in inventory)
@@ -148,7 +245,28 @@ class PackageTests(unittest.TestCase):
         }
         listing = {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
         notification = {"jsonrpc": "2.0", "method": "notifications/initialized"}
-        messages = "\n".join(map(json.dumps, (request, notification, listing))) + "\n"
+        meta = {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }
+        discovery = {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "server/discover",
+            "params": {"_meta": meta},
+        }
+        call = {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {
+                "_meta": meta,
+                "name": "check_contrast",
+                "arguments": {"foreground": "#000", "background": "#fff"},
+            },
+        }
+        requests = (request, notification, listing, discovery, call)
+        messages = "".join(json.dumps(item) + "\n" for item in requests)
         manifest = json.loads(
             (extracted / ".claude-plugin/plugin.json").read_text("utf-8")
         )
@@ -169,6 +287,8 @@ class PackageTests(unittest.TestCase):
         responses = {m["id"]: m for m in map(json.loads, result.stdout.splitlines())}
         self.assertIn("tools", responses[1]["result"]["capabilities"])
         self.assertTrue(responses[2]["result"]["tools"])
+        self.assertIn("2026-07-28", responses[3]["result"]["supportedVersions"])
+        self.assertEqual(responses[4]["result"]["structuredContent"]["ratio"], 21)
 
     def test_original_checkout_cli_paths_resolve_resources_from_another_directory(self):
         with tempfile.TemporaryDirectory() as temporary:

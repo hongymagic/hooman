@@ -4,14 +4,14 @@
     "name": "hongymagic"
   },
   "metadata": {
-    "description": "Seven agent skills for writing and reviewing copy, interfaces, accessibility, responsive layouts, visual references and code comments."
+    "description": "Eight agent skills for decision support, writing, interface design, accessibility, mobile layout, visual references and code comments."
   },
   "plugins": [
     {
       "name": "hooman",
       "source": "./",
-      "version": "4.3.0",
-      "description": "Seven agent skills for writing and reviewing copy, interfaces, accessibility, responsive layouts, visual references and code comments.",
+      "version": "4.4.0",
+      "description": "Eight agent skills for decision support, writing, interface design, accessibility, mobile layout, visual references and code comments.",
       "category": "productivity"
     }
   ]

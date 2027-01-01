@@ -1,6 +1,6 @@
 ---
 name: hooman-ui
-description: Design or review screens, dashboard layouts, component states, visual hierarchy and page performance. Use for a UI build or redesign, or to assess how a page supports its primary task.
+description: Design or review screens, dashboards, visual hierarchy, component states and page performance against the user's task.
 license: MIT
 ---
 

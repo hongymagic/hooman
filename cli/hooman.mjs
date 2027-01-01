@@ -14,7 +14,7 @@ const receiptName = '.hooman-install.json'
 const help = `Usage: hooman <install|status|update|remove> --host NAME [--project DIR | --global]
               [--skill NAME ...] [--instructions]
 
-The default project is the current directory. Install includes all seven skills by
+The default project is the current directory. Install includes all ${skills.length} skills by
 default and adds the hooman router to a selection. Update and remove operate on
 installed skills. --instructions adds a short project instruction on install.
 Updates read the checkout or package containing this command.
@@ -117,6 +117,23 @@ function prepare(stage, skill, target, old, command, instruction) {
   return fs.readdirSync(replacement).length ? replacement : null
 }
 
+function instructionFile(root, host) {
+  if (host === hosts.codex) {
+    const override = stat(path.join(root, 'AGENTS.override.md'))
+    if (override && !override.isDirectory()) return 'AGENTS.override.md'
+  }
+  if (host === hosts.claude) {
+    // Claude's default project discovery skips AGENTS.md if any Claude file is present.
+    const exists = name => Boolean(stat(path.join(root, name)))
+    if (exists('CLAUDE.md')) return 'CLAUDE.md'
+    if (exists('.claude/CLAUDE.md')) return '.claude/CLAUDE.md'
+    if (exists('CLAUDE.local.md')) return 'CLAUDE.md'
+    if (exists('AGENTS.md')) return 'AGENTS.md'
+    if (exists('.claude/AGENTS.md')) return '.claude/AGENTS.md'
+  }
+  return host.instructions ?? 'AGENTS.md'
+}
+
 function planPointer(file, relative, operation, created) {
   const info = stat(file)
   if (info && !info.isFile()) throw new Error('Expected a regular instruction file: ' + file)
@@ -125,19 +142,24 @@ function planPointer(file, relative, operation, created) {
   if (!bytes.equals(Buffer.from(before))) throw new Error('Expected UTF-8 text: ' + file)
   const eol = before.includes('\r\n') ? '\r\n' : '\n'
   const marker = `<!-- hooman: ${relative} -->`
-  const content = [marker, `For writing, interfaces or code comments, read \`${relative}/hooman/SKILL.md\` and follow the relevant skill.`, '<!-- /hooman -->', '', ''].join(eol)
+  const block = (text, end = '<!-- /hooman -->') => [marker, text, end, '', ''].join(eol)
   // Each host records the file's origin in its own block, so removal order is irrelevant.
   const createdMarker = '<!-- /hooman: created instruction file -->'
-  const createdContent = content.replace('<!-- /hooman -->', createdMarker)
-  const previous = content.replace('writing, interfaces or code comments', 'writing or interface work')
-  const installed = [content, createdContent, previous].find(block => before.includes(block))
+  const topics = 'decision support, writing, interfaces or code comments'
+  const router = `\`${relative}/hooman/SKILL.md\``
+  const current = `For ${topics}, use the matching installed Hooman skill. For work spanning several skills, read ${router}.`
+  const previous = scope => `For ${scope}, read ${router} and follow the relevant skill.`
+  const legacy = block(previous('writing or interface work'))
+  const known = [current, previous(topics), previous('writing, interfaces or code comments')]
+  const installed = known.flatMap(text => [block(text), block(text, createdMarker)])
+    .concat(legacy).find(candidate => before.includes(candidate))
   if (before.includes(marker) && (!installed || before.indexOf(marker) !== before.lastIndexOf(marker))) {
     throw new Error('Locally changed Hooman pointer: ' + file)
   }
-  const legacyCreated = installed === previous && created
+  const createdByHooman = before.includes(createdMarker) || (installed === legacy && created)
   let after = before
   if (operation === 'add') {
-    const replacement = !info || legacyCreated || before.includes(createdMarker) ? createdContent : content
+    const replacement = !info || createdByHooman ? block(current, createdMarker) : block(current)
     if (installed) after = before.replace(installed, replacement)
     else {
       const bom = before.startsWith('\uFEFF') ? '\uFEFF' : ''
@@ -146,7 +168,7 @@ function planPointer(file, relative, operation, created) {
   } else if (installed) {
     after = before.replace(installed, '')
   }
-  const deleteFile = !after && (installed === createdContent || legacyCreated)
+  const deleteFile = !after && createdByHooman
   return after === before ? null : { file, after, mode: info?.mode, deleteFile }
 }
 
@@ -176,12 +198,13 @@ function transaction(root, relative, host, command, requested, instructions, glo
     throw new Error('Other installed Hooman skills still use the router. Remove those skills first or remove the suite.')
   }
   let instruction = states.get('hooman')?.receipt?.instruction
-  if (instruction && (!['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'QWEN.md'].includes(instruction.name)
+  const allowed = [host.instructions ?? 'AGENTS.md']
+  if (relative === hosts.codex.project) allowed.push('AGENTS.override.md')
+  if (host === hosts.claude) allowed.push('AGENTS.md', '.claude/CLAUDE.md', '.claude/AGENTS.md')
+  if (instruction && (!allowed.includes(instruction.name)
       || typeof instruction.created !== 'boolean')) throw new Error('Invalid instruction file in installation receipt.')
   if (instructions && !instruction) {
-    let name = host.instructions ?? 'AGENTS.md'
-    // Creating CLAUDE.md can shadow a project's existing AGENTS.md.
-    if (name === 'CLAUDE.md' && !stat(path.join(root, name)) && stat(path.join(root, 'AGENTS.md'))) name = 'AGENTS.md'
+    const name = instructionFile(root, host)
     instruction = { name, created: !stat(path.join(root, name)) }
   }
   const removePointer = command === 'remove' && chosen.includes('hooman')

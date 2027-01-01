@@ -51,7 +51,7 @@ skill also omitted that comparison.
 
 We then tried a narrower instruction. When a count and rate move in
 opposite directions, state both changes on screen. The
-[second brief](evals/reservations.txt) reverses the directions.
+[second brief](https://github.com/hongymagic/hooman/blob/v4.2.0/docs/evals/reservations.txt) reverses the directions.
 Give only that brief and the version of the UI skill under test to a
 fresh reviewer. Keep the scoring table out of the prompt.
 
@@ -67,7 +67,7 @@ managers took part. The difference was one draft. For a user study, ask
 what changed between August and September without giving away the answer.
 The [ONS design guidance](https://service-manual.ons.gov.uk/data-visualisation/guidance/principles)
 and [GOV.UK usability testing guide](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing)
-inform that choice. The [ChatGPT skill](../chatgpt/design-explore/SKILL.md)
+inform that choice. The [ChatGPT skill](https://github.com/hongymagic/hooman/blob/v4.2.0/chatgpt/design-explore/SKILL.md)
 now accepts different ways of reading the same report even when none
 requires a click.
 

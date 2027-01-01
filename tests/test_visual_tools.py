@@ -26,6 +26,51 @@ def run(script, *arguments, input_text=None):
 
 
 class ContrastTests(unittest.TestCase):
+    def test_stateless_mcp_discovery_and_direct_calls(self):
+        version = "io.modelcontextprotocol/protocolVersion"
+        capabilities = "io.modelcontextprotocol/clientCapabilities"
+        meta = {version: "2026-07-28", capabilities: {}}
+        tool = {"name": "check_contrast", "arguments": {"foreground": "#777", "background": "#fff"}}
+        requests = [
+            ("tools/call", {"_meta": meta, **tool}),
+            ("server/discover", {"_meta": meta}),
+            ("tools/list", {"_meta": meta}),
+            ("tools/list", {"_meta": {**meta, version: "unknown"}}),
+            ("server/discover", {"_meta": {version: "2026-07-28"}}),
+            ("tools/list", {}),
+            ("tools/call", {"_meta": meta, "name": tool["name"], "arguments": {}}),
+            ("tools/list", {"_meta": meta}),
+        ]
+        stream = "".join(
+            json.dumps({"jsonrpc": "2.0", "id": i, "method": method, "params": params}) + "\n"
+            for i, (method, params) in enumerate(requests)
+        )
+        result = run(CONTRAST, "--mcp", input_text=stream)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        replies = [json.loads(line) for line in result.stdout.splitlines()]
+        self.assertEqual([r["id"] for r in replies], list(range(len(requests))))
+        for i in (0, 1, 2, 6, 7):
+            response = replies[i]["result"]
+            self.assertEqual(response["resultType"], "complete")
+            self.assertEqual(response["_meta"]["io.modelcontextprotocol/serverInfo"]["name"], "hooman-contrast")
+        for i in (1, 2):
+            self.assertGreaterEqual(replies[i]["result"]["ttlMs"], 0)
+            self.assertIn(replies[i]["result"]["cacheScope"], ("private", "public"))
+        measurement = replies[0]["result"]
+        self.assertEqual(measurement["structuredContent"], json.loads(measurement["content"][0]["text"]))
+        self.assertFalse(measurement["structuredContent"]["passes"])
+        self.assertFalse(measurement.get("isError"))
+        self.assertIn("2026-07-28", replies[1]["result"]["supportedVersions"])
+        self.assertIn("tools", replies[1]["result"]["capabilities"])
+        self.assertTrue(replies[2]["result"]["tools"][0]["annotations"]["readOnlyHint"])
+        self.assertEqual(replies[3]["error"]["code"], -32022)
+        self.assertEqual(replies[3]["error"]["data"]["requested"], "unknown")
+        self.assertEqual(replies[3]["error"]["data"]["supported"], replies[1]["result"]["supportedVersions"])
+        for i in (4, 5):
+            self.assertEqual(replies[i]["error"]["code"], -32602)
+        self.assertTrue(replies[6]["result"]["isError"])
+        self.assertEqual(replies[7]["result"], replies[2]["result"])
+
     def test_threshold_uses_the_unrounded_ratio_for_the_selected_context(self):
         result = run(CONTRAST, "#587e78", "fff")
         self.assertEqual(result.returncode, 1, result.stderr)

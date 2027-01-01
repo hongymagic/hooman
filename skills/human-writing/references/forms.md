@@ -66,8 +66,11 @@ the document specifies.
 From
 [Michael Nygard's 2011 format](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions):
 `Title`, `Status`, `Context`, `Decision`, `Consequences`. One or two pages.
-`Context` states the forces as facts. `Decision` begins "We will". `Consequences`
-lists what becomes easier and what becomes harder.
+In `Context`, distinguish the facts behind the decision from assumptions.
+Use "We will" for an agreed action. For a proposal, keep `Status` as
+`Proposed` and use "We propose" in `Decision`. In `Consequences`, say what
+becomes easier or harder and distinguish expected effects from those
+already observed.
 
 ## Message
 

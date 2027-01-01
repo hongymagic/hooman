@@ -8,26 +8,20 @@ metadata:
 
 # Human writing
 
-This skill drafts, edits and reviews English prose. Its standard is the plain
-style of technical and business writing from before language models: each
-sentence states a fact, an instruction or a decision its reader needs, under
-headings that label their sections.
+Use the plain style of technical and business writing from before language
+models. Each sentence states a fact, instruction or decision the reader needs.
 
-Two scripts measure a text against that standard. `check.py` reports phrasing,
-headings and paragraphs that depart from it. `compare.py` reports what an edit
-changed. Neither verifies a fact or shows who wrote a text, so a pass is not
-evidence of human authorship. Do not use this skill to get text past an AI
-detector or a disclosure rule.
+`check.py` flags phrasing and structure. `compare.py` reports changes. Neither
+verifies facts or establishes authorship. Do not use this skill to bypass
+an AI detector or a disclosure rule.
 
 ## Standard
 
 1. **Facts first.** List what the source supplies before writing: figures,
    names, dates, commands, decisions, conditions, causes. Write from the list.
    When editing, the draft's own claims are the list.
-2. **Established form.** A README, a reference page, a memo, a status report, an
-   incident report, a decision record and a commit message each have a form
-   with fixed section labels. [forms.md](references/forms.md) gives them. Use
-   the form before inventing a structure.
+2. **Established form.** Use the document's established structure and section
+   labels from [forms.md](references/forms.md).
 3. **Definition or answer first.** A description opens by saying what the thing
    is: `tmux is a terminal multiplexer`. A message opens with the answer or the
    request. A report opens with the finding.
@@ -46,27 +40,44 @@ detector or a disclosure rule.
    if the reader still knows what happened and what to do, leave it out.
    Keep the actor, reason, exceptions and degree of certainty.
 
-Add nothing the source lacks: no figure, name, example, quotation, benefit or
-cause; no experience, opinion or reaction the author did not express; no
-urgency, slang or deliberate error meant to sound human. A gap is reported to
-the user and left open. Neutral prose stays neutral.
+Never invent a figure, name, example, quotation, benefit or cause, or give
+the author an experience, opinion or reaction they did not express. Add no
+urgency, slang or deliberate error meant to sound human. Neutral prose stays
+neutral.
+
+## Evidence
+
+Keep claims within the evidence. `Orders fell after prices rose` gives the
+sequence. `Higher prices cut orders` adds a cause. In analysis, show which
+observations support each inference. State material assumptions and
+uncertainty beside the claim they affect.
+
+When a draft depends on a current fact, check an authoritative source within
+the brief's scope. Give the date or version where it matters. If you cannot
+verify the claim, say what remains unknown. For an expired quote, give the
+quoted price and date and leave today's price open. In a wording edit,
+preserve the claim and flag material discrepancies separately.
 
 ## Jobs
 
 | Request | Action | Limit |
 | --- | --- | --- |
-| Draft from facts | Write from the list and report what is missing | No invented detail |
+| Draft from facts | Write from the list and flag material gaps | No invented detail |
 | Edit: humanise, de-slop, tighten | Cut, then rewrite only the sentences that fail | Sentences that work stay as written |
 | Review | Report findings and what each costs the reader, strongest first | The text is not changed |
 | Embedded: a commit message, pull request or comment written during other work | Apply the standard and return only the text | No report on the process |
 
 ## Procedure
 
+For a simple correction, make the change, compare it directly with the
+original and return only the text. Flag a gap if it affects meaning.
+Use the full procedure for substantive edits or a requested report.
+
 1. **Brief.** Identify the reader, the purpose and the kind of document, then
    read that kind's entry in [forms.md](references/forms.md). If the author
    supplied a writing sample, match its sentence length, vocabulary and
-   punctuation; a sample outranks the exemplars. Ask a question only when the
-   answer would change the result.
+   punctuation. A sample outranks the exemplars. Ask only if an unresolved
+   detail changes the message or the reader's next action.
 2. **Facts.** List them, one to a line. When drafting with execution available,
    save the list as a file for step 6.
 3. **Exemplars.** Read the passages for that kind in
@@ -79,7 +90,8 @@ the user and left open. Neutral prose stays neutral.
    carries no fact, then rewrite a sentence only when it has a finding or fails
    the reader, and keep its claim. Keep sound sentences in the author's words.
    After a cut, check that each "it" and "this" still has its referent.
-   Keep the author's spelling, punctuation and heading case.
+   Keep the author's spelling, punctuation and heading case unless the brief
+   requests a change.
    Retitle headings that need labels within the requested scope. For a
    point edit, leave unrelated headings and passages untouched. Moving,
    merging or removing sections needs the user's request.
@@ -98,7 +110,7 @@ the user and left open. Neutral prose stays neutral.
    for keeping the passage. [checker.md](references/checker.md) documents
    output, thresholds and allowances. A text with nothing blocking and nothing
    failing the reader is returned unchanged. Without execution, apply the
-   standard by reading and say that no script ran.
+   standard by reading. In a report, say which checks could not run.
 6. **Comparison.** List what the text changed or added:
 
    ```sh
@@ -153,10 +165,9 @@ comparison is accounted for.
 
 ## Language
 
-The input language and the draft's spelling convention are kept. A new English
-draft, or one that mixes conventions, uses Australian spelling unless the
-author or the brief sets another. The checker's rules cover English only. Text
-in another language is edited by its own grammar and register, and no checker
-result is reported for it.
+Follow the brief's locale or keep the author's language, spelling and
+register. For new or mixed copy, use house style or the reader's conventions.
+Never guess which date `03/04` means. The checker covers English only. Edit
+other languages by their own grammar and register and report no checker result.
 
 Hooman · hongymagic · MIT

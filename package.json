@@ -1,9 +1,9 @@
 {
   "name": "hooman",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "private": true,
   "type": "module",
-  "description": "Agent skills for writing, interfaces and code comments.",
+  "description": "Agent skills for decision support, writing, interfaces and code comments.",
   "license": "MIT",
   "repository": "github:hongymagic/hooman",
   "bin": { "hooman": "./cli/hooman.mjs" },

@@ -10,6 +10,7 @@ export const hosts = {
   cursor: { project: '.cursor/skills' },
   deepseek: { project: shared },
   gemini: { project: '.gemini/skills', instructions: 'GEMINI.md' },
+  grok: { project: '.grok/skills' },
   hermes: { project: '.hermes/skills' },
   kilo: { project: shared },
   kimi: { project: shared },
@@ -22,5 +23,5 @@ export const hosts = {
 
 export const skills = [
   'hooman', 'human-writing', 'hooman-accessibility', 'hooman-comments',
-  'hooman-mobile', 'hooman-ui', 'hooman-visual'
+  'hooman-mobile', 'hooman-thinking', 'hooman-ui', 'hooman-visual'
 ]

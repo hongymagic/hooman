@@ -6,10 +6,17 @@ import re
 import sys
 
 THRESHOLDS = {"text": 4.5, "large": 3.0, "ui": 3.0}
-PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+PROTOCOL = "2026-07-28"
+LEGACY_PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+SUPPORTED = [PROTOCOL, *LEGACY_PROTOCOLS]
+VERSION_KEY = "io.modelcontextprotocol/protocolVersion"
+CAPABILITIES_KEY = "io.modelcontextprotocol/clientCapabilities"
+SERVER = {"name": "hooman-contrast", "version": "1.1.0"}
+CAPABILITIES = {"tools": {}}
 TOOL = {
     "name": "check_contrast",
     "description": "Check two opaque hex sRGB colours against a WCAG AA threshold.",
+    "annotations": {"readOnlyHint": True, "openWorldHint": False},
     "inputSchema": {
         "type": "object",
         "properties": {
@@ -48,29 +55,50 @@ def measure(foreground: str, background: str, context: str = "text") -> dict:
     }
 
 
-def error(request_id, code: int, message: str) -> dict:
-    return {"jsonrpc": "2.0", "id": request_id, "error": {"code": code, "message": message}}
+def error(request_id, code: int, message: str, **data) -> dict:
+    detail = {"code": code, "message": message}
+    if data:
+        detail["data"] = data
+    return {"jsonrpc": "2.0", "id": request_id, "error": detail}
 
 
-def respond(request) -> dict | None:
+def respond(request, *, legacy: bool = False) -> dict | None:
     if not isinstance(request, dict) or request.get("jsonrpc") != "2.0" or not isinstance(request.get("method"), str):
         return error(None, -32600, "Invalid JSON-RPC request")
     if "id" not in request:
         return None
     request_id = request["id"]
+    if type(request_id) not in (int, str):
+        return error(None, -32600, "Invalid request ID")
     method = request["method"]
     params = request.get("params", {})
     if not isinstance(params, dict):
         return error(request_id, -32602, "Expected an object for params")
 
-    if method == "initialize":
+    meta = params.get("_meta", {})
+    if not isinstance(meta, dict):
+        return error(request_id, -32602, "Expected an object for _meta")
+    # Older stdio clients negotiate once. Current requests can arrive in any order.
+    modern = (method == "server/discover" or VERSION_KEY in meta or CAPABILITIES_KEY in meta
+              or (method != "initialize" and not legacy))
+    if modern:
+        version = meta.get(VERSION_KEY)
+        if not isinstance(version, str) or not isinstance(meta.get(CAPABILITIES_KEY), dict):
+            return error(request_id, -32602, "Expected protocolVersion and clientCapabilities in _meta")
+        if version != PROTOCOL:
+            return error(request_id, -32022, "Unsupported protocol version",
+                         requested=version, supported=SUPPORTED)
+
+    if method == "server/discover":
+        result = {"supportedVersions": SUPPORTED, "capabilities": CAPABILITIES}
+    elif method == "initialize" and not modern:
         version = params.get("protocolVersion")
         result = {
-            "protocolVersion": version if version in PROTOCOLS else PROTOCOLS[0],
-            "capabilities": {"tools": {}},
-            "serverInfo": {"name": "hooman-contrast", "version": "1.0.0"},
+            "protocolVersion": version if version in LEGACY_PROTOCOLS else LEGACY_PROTOCOLS[0],
+            "capabilities": CAPABILITIES,
+            "serverInfo": SERVER,
         }
-    elif method == "ping":
+    elif method == "ping" and not modern:
         result = {}
     elif method == "tools/list":
         result = {"tools": [TOOL]}
@@ -78,27 +106,39 @@ def respond(request) -> dict | None:
         if params.get("name") != TOOL["name"]:
             return error(request_id, -32602, "Unknown tool")
         args = params.get("arguments", {})
-        if not isinstance(args, dict) or args.keys() - {"foreground", "background", "context"}:
-            return error(request_id, -32602, "Expected foreground, background and optional context")
+        if not isinstance(args, dict):
+            return error(request_id, -32602, "Expected an object for arguments")
         try:
+            if args.keys() - TOOL["inputSchema"]["properties"].keys():
+                raise ValueError("Expected foreground, background and optional context")
             measured = measure(args.get("foreground"), args.get("background"), args.get("context", "text"))
         except ValueError as exc:
             result = {"isError": True, "content": [{"type": "text", "text": str(exc)}]}
         else:
             result = {"content": [{"type": "text", "text": json.dumps(measured)}]}
+            if modern:
+                result["structuredContent"] = measured
     else:
         return error(request_id, -32601, "Unknown method")
+    if modern:
+        result["resultType"] = "complete"
+        result["_meta"] = {"io.modelcontextprotocol/serverInfo": SERVER}
+        if method in ("server/discover", "tools/list"):
+            result.update(ttlMs=0, cacheScope="private")
     return {"jsonrpc": "2.0", "id": request_id, "result": result}
 
 
 def serve() -> None:
+    legacy = False
     for line in sys.stdin:
         try:
             request = json.loads(line)
         except json.JSONDecodeError:
             response = error(None, -32700, "Invalid JSON")
         else:
-            response = respond(request)
+            response = respond(request, legacy=legacy)
+            if response and "result" in response and request["method"] == "initialize":
+                legacy = True
         if response is not None:
             print(json.dumps(response), flush=True)
 
